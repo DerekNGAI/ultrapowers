@@ -69,6 +69,7 @@ Pass model and effort as real launch options on every dispatch. Naming them in a
 | Orca | `orchestration worker-start --agent --model --effort` |
 | Codex `spawn_agent` | `model`, `reasoning_effort` |
 | Claude Code `Agent` | `model`, `effort` |
+| Grok `spawn_subagent` | `model` only; the child keeps the session's effort |
 
 For each dispatch, record the role, the requested agent, model, and effort, and the effective settings from the launch receipt, or "unverified" when the host shows none. A worker's statement about its own model is not evidence.
 
