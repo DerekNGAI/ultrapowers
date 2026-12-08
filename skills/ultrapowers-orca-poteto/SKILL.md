@@ -41,7 +41,7 @@ The user's words override the tier: "use poteto" makes it complex, "no poteto" m
 - **Units**: every unit, for its `implementation` pick (the worker and its non-review helpers).
 - **Review task**, only when a unit is complex: the review models fill poteto's reviewer and panel roles for complex units.
 - **Poteto roles**: every complex unit, so the picker builds its role lines for the brief.
-- **Catalog sources**: `ORCA agent installed --json`, and each agent's model list: `codex debug models`, `grok models`. Each model runs on its own vendor's agent: GPT on `codex`, Claude on `claude`, Grok on `grok`.
+- **Catalog sources**: `ORCA agent installed --json`, and each agent's model list: `codex debug models`, `grok models`, `agy models`. Each model runs on its own vendor's agent: GPT on `codex`, Claude on `claude`, Grok on `grok`, Gemini on `antigravity`.
 
 Post one message: one line per unit, `<unit>: simple|complex, <reason>`, then the picker's question. **End your turn and wait for the reply.**
 

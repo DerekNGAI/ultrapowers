@@ -23,7 +23,7 @@ The wrapper leaves both underlying skills and their standalone settings unchange
 
 ## Models
 
-`ultrapowers-orca-poteto` uses the [`ultrapowers-model-picker`](skills/ultrapowers-model-picker/SKILL.md) skill, and any other skill or agent can load it the same way. Every run, it lists the models each installed agent can launch, keeping each model on its own vendor's agent (GPT on Codex, Claude on Claude Code, Grok on Grok Build), ranks them against [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) and provider pricing, and asks one question:
+`ultrapowers-orca-poteto` uses the [`ultrapowers-model-picker`](skills/ultrapowers-model-picker/SKILL.md) skill, and any other skill or agent can load it the same way. Every run, it lists the models each installed agent can launch, keeping each model on its own vendor's agent (GPT on Codex, Claude on Claude Code, Grok on Grok Build, Gemini on Antigravity), ranks them against [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) and provider pricing, and asks one question:
 
 - **Implementation**, per unit: up to three rows, **Best value** (recommended), **Lowest cost**, and **Highest capability**, with capability evidence, effort, and input/output prices.
 - **Review models**, when a unit is complex: a multi-select with two models from different providers recommended.

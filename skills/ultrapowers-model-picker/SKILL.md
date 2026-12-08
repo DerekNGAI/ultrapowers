@@ -27,6 +27,7 @@ Each model runs on its own vendor's agent, even when another agent's catalog als
 | OpenAI (GPT) | `codex` |
 | Anthropic (Claude) | `claude` |
 | xAI (Grok) | `grok` |
+| Google (Gemini) | `antigravity` |
 
 A model whose vendor's agent is not installed is not a candidate. For any other vendor, ask the user which agent runs it. When an agent has no model-list command, such as Claude Code, take its vendor's model IDs from the other catalogs and let the launch receipt confirm them.
 
@@ -57,6 +58,7 @@ For each pick, check the agent's model catalog on the execution host:
 - A full provider ID must match exactly. A short name must equal a model's name, as a bare ID or after the provider prefix. No prefix, substring, or "latest" matches.
 - No match, or several: ask the user for a full ID.
 - Use the budget's effort. If the model does not support it, use its highest supported effort below it, or ask when there is none.
+- On `antigravity`, the effort is part of the model ID, as in `gemini-4-neon-high`. Pick the ID whose suffix is the effort chosen above, and pass that effort too.
 
 Never substitute a different agent, model, or effort. If a pick cannot be verified, report it unavailable.
 
@@ -70,6 +72,7 @@ Pass model and effort as real launch options on every dispatch. Naming them in a
 | Codex `spawn_agent` | `model`, `reasoning_effort` |
 | Claude Code `Agent` | `model`, `effort` |
 | Grok `spawn_subagent` | `model` only; the child keeps the session's effort |
+| Antigravity `swarm` `add` | `model`, whose ID carries the effort; not `invoke_subagent`, which takes only a tier |
 
 For each dispatch, record the role, the requested agent, model, and effort, and the effective settings from the launch receipt, or "unverified" when the host shows none. A worker's statement about its own model is not evidence.
 
