@@ -5,6 +5,7 @@ Version 2.0.0. Agent skills for multi-agent work coordinated by Orca, model sele
 ## Skills
 
 - `ultrapowers-orca-poteto`. The default flow for every implementation task: setup, size and pick models, dispatch, finish, clean up. The coordinator never edits code. Each unit goes to one Orca worker: a plain worker for `simple` units (one or two files, obvious change), a poteto-mode worker with multi-model reviewers for `complex` ones. Units run one at a time unless you or your plan ask for parallel work. Every unit ships as a pull request; say "no PR" or "local only" to stop at the commit. Nothing is merged. When the run settles, the coordinator releases its workers, removes its clean worktrees and pushed local branches (remote branches and PRs stay), deletes its scratch files, and switches your checkout back.
+- `ultrapowers-orca-review`. Reviews a PR or diff with Claude Code's `code-review` skill, then has one read-only Orca worker per picked verifier model, on another vendor's agent, check every finding. Findings every verifier rejects are dropped; split verdicts are marked disputed. The report opens with a plain-language summary of what the PR does, then lists must-fix issues with an ELI5 each, pre-existing bugs, nits, and dropped false positives. It needs Orca, `ultrapowers-model-picker`, Claude Code's `code-review` skill, and `gh` for PR targets.
 - `ultrapowers-model-picker`. Suggests the models for implementation and review every run (Best value / Lowest cost / Highest capability) plus an effort budget, then waits for your pick. For poteto workers it writes poteto's role lines, like `/setup-pstack` does, into the worker brief. There is no default model file. See [Models](#models).
 - `ultrapowers-commit-style`. Atomic commits with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages. The agent reads the repository's own convention first, splits the change into atomic commits, stages by path, verifies, and writes a typed header with a body that explains why. It needs neither Orca nor poteto.
 
@@ -58,7 +59,7 @@ You can also install the published repository from inside Claude Code after the 
 /plugin install ultrapowers --marketplace DerekNGAI/ultrapowers
 ```
 
-The plugin exposes `/ultrapowers:ultrapowers-orca-poteto`, `/ultrapowers:ultrapowers-model-picker`, and `/ultrapowers:ultrapowers-commit-style`. It adds no agents, hooks, or global model settings.
+The plugin exposes `/ultrapowers:ultrapowers-orca-poteto`, `/ultrapowers:ultrapowers-orca-review`, `/ultrapowers:ultrapowers-model-picker`, and `/ultrapowers:ultrapowers-commit-style`. It adds no agents, hooks, or global model settings.
 
 Validate a local copy with `claude plugin validate /absolute/path/to/ultrapowers`. See the official [plugin component reference](https://code.claude.com/docs/en/plugins/components) for supported metadata.
 
@@ -75,6 +76,6 @@ ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.claude/skills/ultrapowers-orca-po
 ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.grok/skills/ultrapowers-orca-poteto
 ```
 
-Link `ultrapowers-model-picker` and `ultrapowers-commit-style` the same way, for example `ln -s "$PWD/skills/ultrapowers-model-picker" ~/.codex/skills/ultrapowers-model-picker`. `ultrapowers-orca-poteto` needs `ultrapowers-model-picker` installed beside it.
+Link `ultrapowers-orca-review`, `ultrapowers-model-picker`, and `ultrapowers-commit-style` the same way, for example `ln -s "$PWD/skills/ultrapowers-model-picker" ~/.codex/skills/ultrapowers-model-picker`. `ultrapowers-orca-poteto` and `ultrapowers-orca-review` need `ultrapowers-model-picker` installed beside them. `ultrapowers-orca-review` runs its review step only in Claude Code, where `code-review` is built in.
 
 Use these commands only for destinations that do not already exist. If an agent has a copied installation, update the whole skill directory, including `SKILL.md` and references. Start a fresh coordinator conversation to use the updated instructions without previously loaded poteto instructions.
