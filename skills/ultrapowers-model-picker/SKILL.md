@@ -2,7 +2,7 @@
 name: ultrapowers-model-picker
 description: Suggest and select the agent, model, and effort for the builder and the breaker before dispatching agents or workers. Use when another skill needs models picked for a run, or when asked to pick or compare models for a task.
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
 ---
 
 # Model picker
