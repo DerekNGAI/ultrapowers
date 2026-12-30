@@ -1,0 +1,42 @@
+# Test it
+
+An agent from **another vendor** than the builder tests the change in the running app. An opinion doesn't count. A failing run does.
+
+1. **Collect leads.** In Claude Code, run the `code-review` skill with `high <target>`, without `--fix` or `--comment`. Its findings are leads, not verdicts. Other agents skip this.
+2. **Use the app.** Start one tester as an Orca worker with the prompt below: the agent the user approved, or else the first of Antigravity (`agy`), Claude, Grok and Codex that is installed and is neither the builder nor this chat's agent. It gets its own new worktree on the exact commit (`--worktree new-child --base-branch <branch>`), so it can write throwaway tests. [Workers](../../ultrapowers-build/references/workers.md) covers starting, stuck prompts and clean-up.
+3. **Repeat every failure yourself** in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
+4. After the fixes, send the same tester the new commit once. Whatever is still open after that goes under "Still a risk".
+
+**When the purpose of the change is login, permissions or the guard itself:** put the filled-in prompt in your report and start the tester after the user's yes. Model vendors look twice at that kind of task, and it runs on the user's account. A feature that only has to respect permissions doesn't need this.
+
+**The model refuses:** stop. Show the user the message and suggest another vendor. Never send it again, and never reword it to get past the refusal.
+
+**No tester**, because of a refusal or because Orca isn't there: write "Not tested by another vendor" in the proof until one has run. Your own tries don't count as the tester.
+
+```
+TASK     Test a change to our own app before we merge it, and report where it goes wrong.
+         The app is a throwaway copy on this machine, at commit <sha> of <branch>.
+         It should do this:
+         MUST WORK  <...>
+         MUST FAIL  <...>
+
+READ     <page.md, map.md>. Start and use the app the way <path to verify> does.
+
+TRY      Each one that applies, in the running app where you can:
+         - unusual input: blank, zero, negative, very large, wrong type, odd characters
+         - the same request twice, and two different ones at the same moment
+         - records made before this change, or missing the new fields
+         - stopping halfway: an error, a timeout, a retry
+         - people who should not see or do this: logged out, another customer, a lower role
+         - whatever the map says also reads or writes this data
+
+LEADS    <review findings, or "none">. Show each one by running it, or drop it.
+
+RULES    Only a failing run counts. Use test data on this machine only, never a live service.
+         Stay inside this app: no other systems or accounts, and don't look for passwords or keys.
+         Write throwaway tests freely, but do not fix, commit or push anything. Start no helpers.
+
+DONE     `worker_done --report-path <scratch>/test-<piece>.md`. For each problem: the exact command,
+         what it printed, what it should have printed, file:line. Then everything you tried that
+         worked fine. "No problems found" is a good answer when the list shows what you tried.
+```

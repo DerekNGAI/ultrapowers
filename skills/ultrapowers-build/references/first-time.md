@@ -30,7 +30,7 @@ If something can't run on this machine, such as a missing database or phone simu
 
 ## 3. Prove that it can fail
 
-Break the app on purpose, one way per part: a wrong result, a page that doesn't load, a refused action that goes through. `verify` must fail each time and name the right check. Undo it, commit, and run `prove`. A check nobody has seen fail is not a check, so your report names each break and the check that caught it.
+Put a mistake into the app on purpose, one per part: a wrong result, a page that doesn't load, a refused action that goes through. `verify` must fail each time and name the right check. Undo it, commit, and run `prove`. A check nobody has seen fail is not a check, so your report names each mistake and the check that caught it.
 
 ## 4. Look back
 

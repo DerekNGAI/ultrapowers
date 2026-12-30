@@ -21,7 +21,7 @@ Never edit code, post comments or merge on your own. Fixes go through `ultrapowe
 
 **Is it for this commit?** The proof has to belong to the pull request's current head: `<git common dir>/ultrapowers/passed/` has a file named after that commit's tree (`git rev-parse <commit>^{tree}`), and it says when `verify` passed and where the proof is. If it isn't there, check that commit out in a clean worktree and run `scripts/prove` from the `ultrapowers-build` skill. `prove` finds `verify` by itself: it is `.ultrapowers/verify`, or `<git common dir>/ultrapowers/verify` where the repository isn't the user's.
 
-**No proof**, as with a colleague's pull request: work out the three lines (must work, proof, must fail) from its description. Run the app on the base and on the head, each in its own worktree, and save before and after. Then follow [break it](references/break.md). With no way to run the app, say so at the top, because everything below it is then only reading.
+**No proof**, as with a colleague's pull request: work out the three lines (must work, proof, must fail) from its description. Run the app on the base and on the head, each in its own worktree, and save before and after. Then follow [test it](references/test.md). With no way to run the app, say so at the top, because everything below it is then only reading.
 
 Post this per piece, then the findings:
 
@@ -31,14 +31,14 @@ Post this per piece, then the findings:
 | --- | --- |
 | **Must work** | <claim> ✅ <picture or test that shows it> |
 | **Must fail** | <claim> ✅ <...> |
-| **Tried to break it** | <how many attacks, how many worked, what they were> |
+| **Tested by another vendor** | <who, how much they tried, what failed> |
 | **Still a risk** | <what nobody could check, and what would happen if it's wrong> |
 | **Read this code** | <file:lines, and why> |
 
 ### 🔴 Must fix (<n>)
 1. **<title>**: `<file>:<line>`
    - **ELI5**: <one sentence with an everyday comparison>
-   - **What breaks**: <who does what, and what goes wrong>
+   - **What goes wrong**: <who does what, and what happens>
    - **Run it**: `<command>` prints `<...>`, should print `<...>`
 
 ### 🟡 Already broken before this (<n>)
