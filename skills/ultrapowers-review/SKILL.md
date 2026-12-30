@@ -31,7 +31,7 @@ Post this per piece, then the findings:
 | --- | --- |
 | **Must work** | <claim> ✅ <picture or test that shows it> |
 | **Must fail** | <claim> ✅ <...> |
-| **Tested by another vendor** | <who, how much they tried, what failed> |
+| **Two checks** | <who read the code and who used the app, how much they tried, what failed> |
 | **Still a risk** | <what nobody could check, and what would happen if it's wrong> |
 | **Read this code** | <file:lines, and why> |
 
