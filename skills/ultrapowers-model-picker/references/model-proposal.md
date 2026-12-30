@@ -42,7 +42,7 @@ Compare both input and output prices. If one candidate is cheaper on both, the o
 
 Merge suggestions that resolve to the same agent/model/effort into one row carrying their labels. Show fewer than three rows when appropriate.
 
-When a proposed implementation model equals a chosen review model, note the reduced model diversity. Preserve the review choices; a shortlist is not permission to change them.
+When a proposed implementation model comes from the same vendor as a chosen breaker, say so. Preserve the breaker choice; a shortlist is not permission to change it.
 
 Done when every unsettled unit has one to three distinct candidates and a recommendation, or a clearly explained fallback without unsupported labels.
 
