@@ -6,17 +6,24 @@ Version 3.1.1. A way to build software with AI agents where "done" means a comma
 
 | | What happens | What you do |
 | --- | --- | --- |
+| **Setup** `/ultrapowers-setup` | Prepares verification once. Running the same command again refreshes the assessment | Choose which suggested protections to add |
 | **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
 | **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then one agent reads the change, and another vendor's agent tests it in the running app | Look at the first working piece before the rest gets built |
 | **Review** `/ultrapowers-review <page, PR or comment>` | Shows the proof first and the code second. Turns every late catch into a check | Read the proof, read the risky code, merge |
 
 Small tasks skip the plan: ask for the change, and Build does it and proves it. Anything that touches login, money or stored data gets a list of what else it touches first.
 
+## Setup and refresh
+
+Run [`/ultrapowers-setup`](skills/ultrapowers-setup/SKILL.md) independently or let Build run it automatically before the first edit. Setup is required once per clone, shared across worktrees. Build checks readiness on later tasks and skips the history scan.
+
+Setup creates or reuses `verify`, one command that runs the repository's checks and its real app. The verifier and its coverage map, `features.md`, live in `.ultrapowers/` for your own repositories or inside the shared Git directory for other repositories. The history of recurring mistakes, `ultrapowers/look-back.md`, stays local. A fresh clone reuses a committed verifier.
+
+Run the same command again whenever you want a fresh assessment. It compares current coverage and history with the previous findings, flags gaps and duplicate rules, and suggests up to five changes. You choose which suggestions to apply.
+
+Setup, Build and Review report [protection changes](skills/ultrapowers-setup/references/protections.md) with the failure prevented, file and evidence. Regression tests belong in the test suite, type constraints in the owning definitions and lint rules in the linter. `verify` runs those tools. Written guidance in `AGENTS.md` is a last resort.
+
 ## `verify` and the guard
-
-`verify` is one command per repository that runs its tests and its real app. Build writes it the first time it works in a repository: in `.ultrapowers/`, committed, when the repository is yours, and inside `.git` when it isn't.
-
-Build also reads past fixes and review comments once per clone, even if `verify` already exists. Its first report explains what `verify` checks, what it misses and where it lives. For recurring mistakes it suggests up to five rules, with links to the examples. You choose which rules to add.
 
 `prove` checks for a nonblank local record in the shared Git directory (`ultrapowers/look-back.md`), runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
 
@@ -46,11 +53,11 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 
 | Step | Loads |
 | --- | --- |
+| **Setup** before the first Build, or on request | `create-verification-skill` for a new verifier |
 | **Plan** 1. Map how it works today | `blast-radius`, `why` |
 | 2. Put a name on every decision | `grilling` |
 | 3. Show it before building it | the prototype playbook in `poteto-mode` |
-| **Build** First change in a repository: look back at old mistakes, write `verify` | `create-verification-skill` |
-| 4. Cut it into small pieces | none, Orca starts one worker per piece |
+| **Build** 4. Cut it into small pieces | none, Orca starts one worker per piece |
 | 5. Build one piece and run it | `tdd`, `architect` when it needs a new module, `ultrapowers-commit-style` |
 | 6. Test it with two checks | the agent's own review command, then Orca starts the tester |
 | **Review** 7. Open the proof first | none, or the same as step 6 when a pull request has no proof yet |
