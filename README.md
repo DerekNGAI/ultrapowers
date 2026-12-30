@@ -72,6 +72,8 @@ The agent you talk to builds. Risky and big changes, and pull requests without p
 
 The tester submits its own report before seeing the code review findings. It then tries to reproduce those findings on the same commit.
 
+Findings block review only when a run shows the change breaks an agreed requirement or causes a consequential regression. Minor issues, existing bugs and unconfirmed concerns are informational. Required checks still have to pass before merge.
+
 The tester is the first of Antigravity, Claude, Grok and Codex that is installed and didn't build it. Each agent runs on the model you set in it. Name another agent or model and that one is used.
 
 ## Needs
