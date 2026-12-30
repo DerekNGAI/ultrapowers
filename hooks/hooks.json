@@ -1,5 +1,16 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -q hook_event_name && echo 'ultrapowers: before the first edit of any request that changes code, however small, load the ultrapowers-build skill and follow it. A worker follows its brief instead.' || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
