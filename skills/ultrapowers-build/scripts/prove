@@ -37,6 +37,10 @@ mkdir -p "$PROOF_DIR"
 export PROOF_DIR
 cd "$root"
 
+record=$state/passed/$tree
+rm -f "$record"
+# Another worktree can publish a pass while this run is still testing the same tree.
+trap 'rm -f "$record" "$record.$$"' EXIT
 passed=yes
 "$verify" > "$PROOF_DIR/verify.log" 2>&1 < /dev/null || passed=no
 tail -n 40 "$PROOF_DIR/verify.log"
@@ -50,5 +54,7 @@ if [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ] || [ -n "$(unsaved)" ]; then
 fi
 
 mkdir -p "$state/passed"
-echo "$commit $(date -u +%FT%TZ) $PROOF_DIR" > "$state/passed/$tree"
+echo "$commit $(date -u +%FT%TZ) $PROOF_DIR" > "$record.$$"
+mv "$record.$$" "$record"
+trap - EXIT
 echo "verify passed on $commit. Proof: $PROOF_DIR"
