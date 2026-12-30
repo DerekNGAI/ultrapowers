@@ -375,6 +375,20 @@ class Agents(Case):
 
 
 class Prove(Case):
+    def test_failed_rerun_revokes_pass_until_next_success(self):
+        self.sh("printf '#!/bin/sh\ntest ! -f ../outage\n' > .ultrapowers/verify && git commit -qam verify")
+        self.assertEqual(self.prove().returncode, 0)
+        self.allows("git push")
+
+        outage = self.top / "outage"
+        outage.touch()
+        self.assertEqual(self.prove().returncode, 1)
+        self.blocks("git push", "verify has not passed")
+
+        outage.unlink()
+        self.assertEqual(self.prove().returncode, 0)
+        self.allows("git push")
+
     def test_fail_dirty_missing(self):
         self.sh("touch broken && git add broken && git commit -qm broken")
         done = self.prove()

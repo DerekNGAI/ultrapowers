@@ -20,7 +20,7 @@ Build also reads past fixes and review comments once per clone, even if `verify`
 
 `prove` checks for a nonblank local record in the shared Git directory (`ultrapowers/look-back.md`), runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
 
-- a push, until `verify` passed on that commit, in repositories that have a `verify`
+- a push until `verify` passes in repositories that have it. Starting a rerun revokes the earlier pass for that Git tree
 - a force-push to `main` or `master`, deleting them, or `git push` with `--mirror` or `--prune`, everywhere
 - whatever you list in `~/.config/ultrapowers/guard.conf`:
 
