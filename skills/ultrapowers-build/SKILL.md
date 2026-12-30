@@ -23,7 +23,7 @@ Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/
 
 Say the size and why in one line. The user's word overrides it.
 
-**First change in this repository**, with neither `.ultrapowers/verify` nor `<git common dir>/ultrapowers/verify`: do [first time](references/first-time.md) before anything else. Skip it for a change that can't affect how anything runs, such as docs.
+**First change in this repository.** Follow [first time](references/first-time.md) if `verify` is missing from both `.ultrapowers/` and `<git common dir>/ultrapowers/`, or if `<git common dir>/ultrapowers/look-back.md` is missing or blank. With an existing `verify`, do only steps 2 and 5. Skip setup for docs alone when there is no `verify`.
 
 ## 4. Cut it into small pieces (big only)
 
@@ -57,4 +57,4 @@ Follow [test it](../ultrapowers-review/references/test.md). Every real failure b
 - If the guard blocks you, do what its message says. Never look for a way around it. When it says a command is the user's to run, give them the command.
 - **Big: stop after the first piece.** Post "Piece 1 works: ..." with before and after and how to try it, then end your turn. Build the rest after "looks right, continue".
 
-Report what works now, the proof folder, the pull request, anything you could not check, and the next command: `/ultrapowers-review <page or pull request>`.
+Report what works now, the proof folder, the pull request, anything you could not check, and the next command: `/ultrapowers-review <page or pull request>`. On the first change in a repository, end with [this block](references/first-time.md#5-show-the-user): what `verify` is, and the old mistakes the user can pick rules for.
