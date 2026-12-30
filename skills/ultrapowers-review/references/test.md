@@ -6,10 +6,11 @@ Two checks, because each finds what the other misses: one agent **reads the code
    - Claude Code: the `code-review` skill with `high <branch>`, without `--fix` or `--comment`.
    - Codex: `codex review --base <base>`.
    - Grok: `/review --branch <branch>`. Never a pull request number, because then it posts to GitHub.
-   - Antigravity has no such command, so its tester does the reading. Write this under LEADS: "None yet. Run your own code review command on this change first (<base>...<branch>). Show each finding by running it, or drop it."
+   - Antigravity has no such command. Its tester reads the code after testing the app.
 2. **Use the app.** Start one tester as an Orca worker with the prompt below: the agent the user approved, or else the first of `antigravity`, `claude`, `grok` and `codex` that is installed and is neither the builder nor this chat's agent. Those are Orca's names for `--agent` (`orca agent installed --json`). It gets its own new worktree on the exact commit (`--worktree new-child --base-branch <branch>`), so it can write throwaway tests. [Workers](../../ultrapowers-build/references/workers.md) covers starting, stuck prompts and clean-up.
-3. **Repeat every failure yourself**, the leads included, in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
-4. After the fixes, send the same tester the new commit once. Whatever is still open after that goes under "Still a risk".
+3. **Wait for the independent report.** Keep review findings out of the first brief. Once the tester has submitted its report, send the same tester any leads to reproduce on that commit. In Antigravity, ask the tester now to run its own review command on `<base>...<branch>` and try to reproduce each finding. Keep the follow-up results in a separate report.
+4. **Repeat every failure yourself**, the leads included, in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
+5. After the fixes, send the same tester the new commit once. Whatever is still open after that goes under "Still a risk".
 
 **When the purpose of the change is login, permissions or the guard itself:** put the filled-in prompt in your report and start the tester after the user's yes. Model vendors look twice at that kind of task, and it runs on the user's account. A feature that only has to respect permissions doesn't need this.
 
@@ -25,6 +26,7 @@ TASK     Test a change to our own app before we merge it, and report where it go
          MUST FAIL  <...>
 
 READ     <page.md, map.md>. Start and use the app the way <path to verify> does.
+         Submit your own results before reading any reviews or running a code review.
 
 TRY      Each one that applies, in the running app where you can:
          - unusual input: blank, zero, negative, very large, wrong type, odd characters
@@ -33,8 +35,6 @@ TRY      Each one that applies, in the running app where you can:
          - stopping halfway: an error, a timeout, a retry
          - people who should not see or do this: logged out, another customer, a lower role
          - whatever the map says also reads or writes this data
-
-LEADS    <review findings, or "none">. Show each one by running it, or drop it.
 
 RULES    Only a failing run counts. Use test data on this machine only, never a live service.
          Stay inside this app: no other systems or accounts, and don't look for passwords or keys.
