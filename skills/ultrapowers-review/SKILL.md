@@ -50,6 +50,12 @@ Post this per piece, then the findings:
 
 Leave out empty sections. **Read this code** names only code that handles login, money or stored data, and any change to `verify` itself or that weakens a test.
 
+## Gate
+
+Only **Must fix** findings block review. A run must show that this change breaks an agreed requirement or causes a regression with material impact. Compare with the base when the cause is unclear. Report pre-existing issues, small things and unproven concerns once for information.
+
+Review is done when each **Must fix** is fixed and verified or the user explicitly accepts it. Record accepted risks on the page or in the pull request's description. Required checks still have to pass before merge.
+
 ## 8. Merge one piece at a time
 
 Give the order, and one command per piece.
@@ -60,7 +66,7 @@ Give the order, and one command per piece.
 
 ## 9. Turn every late catch into a check
 
-A late catch is any mistake found after Build called the work done: by you, a colleague, the user, or production. For each one:
+A late catch is a mistake found after Build called the work done. When fixing one through `ultrapowers-build`:
 
 1. Say in one line why nothing caught it earlier.
 2. Stop it with the first of these that works:
@@ -70,10 +76,6 @@ A late catch is any mistake found after Build called the work done: by you, a co
    4. A written note in the repository's `AGENTS.md`. Last, because notes get skipped.
 3. Run the new check on the old code. It has to fail there and pass on the fix.
 4. Search for older copies of the same mistake and fix those too, in their own commit.
-
-## Gate
-
-Review is done when every finding is fixed, or the user said in words that they accept it. Write accepted ones on the page, or in the pull request's description.
 
 ## Is this comment valid?
 
