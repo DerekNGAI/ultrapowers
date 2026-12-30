@@ -96,6 +96,5 @@ Claude Code only:
 ## Check a change to this repository
 
 ```sh
-python3 tests/test_guard.py
-claude plugin validate .
+PROOF_DIR=$(mktemp -d) .ultrapowers/verify
 ```
