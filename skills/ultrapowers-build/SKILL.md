@@ -2,7 +2,7 @@
 name: ultrapowers-build
 description: Load this before the first edit of any request that changes code, however small - implement, build, fix, refactor, rename, change - with or without an approved plan page, and for /ultrapowers-build. Builds the change and proves it works in the running app before it is pushed.
 metadata:
-  version: "3.1.0"
+  version: "3.1.1"
 ---
 
 # Build
