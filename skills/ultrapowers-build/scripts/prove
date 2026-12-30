@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 # Run this repository's verify on the current commit. A pass is recorded, and the guard then allows the push.
-# usage: prove [folder for the proof]
+# usage: prove [folder for the proof] | prove --check-setup
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 state=$(git rev-parse --path-format=absolute --git-common-dir)/ultrapowers
-guide=$(cd "$(dirname "$0")/.." && pwd)/references/first-time.md
 verify=$root/.ultrapowers/verify
 [ -e "$verify" ] || [ -L "$verify" ] || verify=$state/verify
-if [ ! -x "$verify" ]; then
-  [ -e "$verify" ] && echo "Not executable: chmod +x $verify" >&2 && exit 3
-  echo "No verify command here yet. Set one up: $guide" >&2
+if [ ! -f "$verify" ] || [ ! -x "$verify" ] || [ ! -s "$verify" ]; then
+  echo "Run /ultrapowers-setup. Expected a nonempty executable at $root/.ultrapowers/verify or $state/verify." >&2
   exit 3
 fi
 look_back=$state/look-back.md
 if [ ! -f "$look_back" ] || ! grep -q '[^[:space:]]' "$look_back"; then
-  echo "Follow step 2 of $guide to record recurring mistakes or 'none found' in $look_back. Run prove again, then include step 5 in your report." >&2
+  echo "Run /ultrapowers-setup to record recurring mistakes or 'none found' in $look_back, then retry prove." >&2
   exit 3
+fi
+if [ "${1:-}" = --check-setup ]; then
+  echo "Setup ready: $verify and $look_back"
+  exit 0
 fi
 
 unsaved() { git -C "$root" status --porcelain -unormal; }

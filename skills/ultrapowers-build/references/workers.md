@@ -19,6 +19,7 @@ Answer a worker's question from the page or the map. Ask the user only what thos
 TASK        <the piece in one paragraph: what works when it's done>
 
 READ FIRST  <path to page.md>: approved behaviour. <path to map.md>: every place that touches this data.
+            <path to ultrapowers-setup/references/protections.md>: where checks belong and how to report them.
 
 FILES       <what this piece owns>. If you need others, ask first.
 
@@ -33,7 +34,8 @@ HOW         This brief is your whole workflow. Do not load ultrapowers-plan, ult
             2. Write the smallest change that passes.
             3. Run the real app and use the change like a person would. Save before and after to
                <proof folder>.
-            4. If verify doesn't cover this yet, add it, plus its line in features.md.
+            4. Follow Protections. Make sure verify runs the check and update features.md. Ask the
+               coordinator to handle any changes needed outside this worktree.
             5. Commit (ultrapowers-commit-style), then run <path to prove> <proof folder>.
                Fix what fails, commit, run it again.
 
@@ -44,7 +46,8 @@ STOP        Do not push. Past about 400 changed lines, or when something needs a
             doesn't settle, stop and ask with Orca's `ask`.
 
 DONE        `worker_done --report-path <scratch>/<piece>.md` with: commit, the three lines and how each
-            was shown, commands run and what they printed, what you could not check.
+            was shown, protection changes with paths and evidence, commands run and what they printed,
+            what you could not check.
 ```
 
 ## Accept

@@ -6,6 +6,7 @@
 | Your own rules for pushes, files and commands | `PrivateRules` |
 | The guard answers Claude Code, Codex, Grok and Antigravity in the form each one obeys | `Agents`. The agents themselves are **not covered** |
 | `prove` requires a clean commit and a nonblank `look-back.md` | `Prove` |
+| `prove --check-setup` detects an existing or incomplete setup without granting a pass | `Prove` |
 | A failed rerun blocks a push until verification passes again | `Prove` |
 | Claude Code accepts the plugin | `plugin` |
 | Links between the README and the skills | `links` |
