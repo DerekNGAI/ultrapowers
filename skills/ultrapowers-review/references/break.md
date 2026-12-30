@@ -3,7 +3,7 @@
 A model from **another vendor** than the builder tries to make the change fail. An opinion doesn't count. A failing run does.
 
 1. **Collect leads.** In Claude Code, run the `code-review` skill with `high <target>`, without `--fix` or `--comment`. Its findings are leads, not verdicts. Other agents skip this.
-2. **Start one breaker** as an Orca worker, with the breaker the user approved. If none was approved, ask `ultrapowers-model-picker` for one. It gets its own new worktree on the exact commit (`--worktree new-child --base-branch <branch>`), so it can write throwaway tests. [Workers](../../ultrapowers-build/references/workers.md) covers starting, stuck prompts and clean-up.
+2. **Start one breaker** as an Orca worker: the agent the user approved, or else the first of Antigravity (`agy`), Claude, Grok and Codex that is installed and is neither the builder nor this chat's agent. It gets its own new worktree on the exact commit (`--worktree new-child --base-branch <branch>`), so it can write throwaway tests. [Workers](../../ultrapowers-build/references/workers.md) covers starting, stuck prompts and clean-up.
 3. **Run every claim yourself** in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
 4. After the fixes, send the same breaker the new commit once. Whatever is still open after that goes under "Still a risk".
 

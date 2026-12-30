@@ -43,7 +43,6 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 ## Skills
 
 - `ultrapowers-plan`, `ultrapowers-build`, `ultrapowers-review`: the flow above.
-- `ultrapowers-model-picker`: suggests who builds and who tries to break it (best value, lowest cost, highest capability) from current rankings and prices. There is no default model file.
 - `ultrapowers-commit-style`: atomic commits with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages.
 
 ## Needs
@@ -74,5 +73,3 @@ Claude Code only:
 python3 tests/test_guard.py
 claude plugin validate .
 ```
-
-Model-picker changes can be replayed against the fictional [scenarios](skills/ultrapowers-model-picker/tests/model-proposal-cases.json): give an evaluator only the inputs, then compare its choices with the checks.

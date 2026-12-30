@@ -6,8 +6,8 @@ You coordinate and the workers write the code. Run `orca skills get orchestratio
 
 1. Note each checkout's path, branch and `git status --porcelain`. Make a scratch folder with `mktemp -d` for the briefs.
 2. Fill in the brief below, one file per piece. The worker sees nothing else, so give paths, not "as discussed".
-3. Start it in a new worktree, with the builder from the page: `ORCA orchestration worker-start --spec-file <brief> --worktree new-child --name <piece> --agent <agent> --model <model> --effort <effort>`. From the second piece on, add `--base-branch <the last piece's branch>`. When the piece belongs to another repository than this chat's, add `--repo <selector>` (`ORCA repo list --json`). If Orca doesn't know that repository, ask the user to add it.
-4. Check in the receipt that the worktree is of the right repository, and that agent, model and effort are the ones on the page. Then end your turn. Orca wakes you.
+3. Start it in a new worktree, with the builder from the page: `ORCA orchestration worker-start --spec-file <brief> --worktree new-child --name <piece> --agent <agent>`. It runs on the model that agent is set to. Add `--model <id>` and `--effort <level>` only when the user named them. From the second piece on, add `--base-branch <the last piece's branch>`. When the piece belongs to another repository than this chat's, add `--repo <selector>` (`ORCA repo list --json`). If Orca doesn't know that repository, ask the user to add it.
+4. Check in the receipt that the worktree is of the right repository, and that the agent is the one on the page. Then end your turn. Orca wakes you.
 
 Answer a worker's question from the page or the map. Ask the user only what those don't settle.
 
