@@ -1,0 +1,12 @@
+# What `verify` covers
+
+| What you get | Check |
+| --- | --- |
+| An agent can't push until `verify` passed on that commit | `Push`, `BreakerFinds` |
+| Your own rules for pushes, files and commands | `PrivateRules` |
+| The guard answers Claude Code, Codex, Grok and Antigravity in the form each one obeys | `Agents`. The agents themselves are **not covered** |
+| `prove` counts a pass only on a clean commit | `Prove` |
+| Claude Code accepts the plugin | `plugin` |
+| Links between the README and the skills | `links` |
+| What agents do with the text of the skills | **not covered**: it takes paid model runs, so try it by hand before a merge |
+| Installing with magpie | **not covered** |

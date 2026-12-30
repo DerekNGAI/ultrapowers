@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Checks this repository: the guard and prove as real commands on real git repositories, then the plugin's own files.
+set -uo pipefail
+: "${PROOF_DIR:?run this through prove}"
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+run() { # run <name> <command...>: one line per check, its output in the proof folder
+  local name=$1
+  shift
+  "$@" > "$PROOF_DIR/$name.log" 2>&1 && echo "ok    $name" && return
+  echo "FAIL  $name, see $PROOF_DIR/$name.log"
+  return 1
+}
+
+links() { # every link between the files here has to lead to a file, and to a heading in it
+  python3 - <<'P'
+import re, sys
+from pathlib import Path
+
+def anchors(page):
+    for heading in re.findall(r"^#+ (.*)$", page.read_text(), re.M):
+        yield re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+dead = []
+for page in [Path("README.md"), *Path("skills").rglob("*.md")]:
+    for link in re.findall(r"\]\(([^)\s]+)\)", re.sub(r"```.*?```", "", page.read_text(), flags=re.S)):
+        path, _, anchor = link.partition("#")
+        target = page.parent / path if path else page
+        if "://" not in link and (not target.exists() or (anchor and anchor not in anchors(target))):
+            dead.append(f"{page}: {link}")
+sys.exit("\n".join(dead) or 0)
+P
+}
+
+groups=$(sed -n 's/^class \(.*\)(Case):$/\1/p' tests/test_guard.py)
+[ -n "$groups" ] || { echo "FAIL  no test groups found in tests/test_guard.py"; exit 1; }
+checks=()
+for group in $groups; do
+  run "$group" python3 tests/test_guard.py "$group" &
+  checks+=("$!")
+done
+run plugin claude plugin validate . &
+checks+=("$!")
+failed=0
+run links links || failed=1
+for job in "${checks[@]}"; do
+  wait "$job" || failed=1
+done
+exit $failed
