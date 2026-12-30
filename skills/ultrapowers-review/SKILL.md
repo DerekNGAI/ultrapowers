@@ -2,7 +2,7 @@
 name: ultrapowers-review
 description: Review finished work by its proof first and its code second, then turn every late catch into a check that stops it next time. Use when asked to review a plan page, PR, branch, or diff, to check whether a review comment is valid, and for /ultrapowers-review.
 metadata:
-  version: "3.1.1"
+  version: "3.2.0"
 ---
 
 # Review
