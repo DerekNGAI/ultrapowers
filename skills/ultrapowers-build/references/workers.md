@@ -1,6 +1,6 @@
 # Workers
 
-You coordinate and the workers write the code. Load the installed `orchestration` skill, find its Orca executable (`ORCA` below), and run `ORCA skills get orchestration` for exact syntax.
+You coordinate and the workers write the code. Run `orca skills get orchestration` for exact syntax, or `orca-ide` where there is no `orca`. `ORCA` below is the one that answered.
 
 ## Start
 

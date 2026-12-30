@@ -50,7 +50,7 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 
 - `git`, `python3`, and `gh` signed in
 - [pstack](https://github.com/cursor/plugins)'s `blast-radius`, `why`, `architect`, `tdd`, `create-verification-skill` and `poteto-mode` (for its prototype playbook), and Matt Pocock's `grilling`, installed as skills
-- Orca with its `orchestration` skill, for work that has several pieces or needs a breaker
+- Orca, for work that has several pieces or needs a breaker
 
 ## Install
 
