@@ -1,6 +1,6 @@
 {
   "name": "ultrapowers",
-  "description": "Agent skills for Orca coordination, model selection, and atomic commits.",
+  "description": "Plan, build and review with AI agents, where a push needs proof.",
   "owner": {
     "name": "DerekNGAI"
   },
@@ -8,7 +8,7 @@
     {
       "name": "ultrapowers",
       "source": "./",
-      "description": "Orca coordination, model selection, and atomic commits."
+      "description": "Plan, build and review with AI agents, where a push needs proof."
     }
   ]
 }

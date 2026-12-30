@@ -358,6 +358,14 @@ class Agents(Case):
         agy["toolCall"]["args"]["CommandLine"] = "git status"
         self.assertEqual((self.guard(agy).returncode, self.guard(agy).stdout), (0, ""))
 
+    def test_session_line_stays_silent_for_antigravity(self):
+        """Antigravity logs an error for plain text here. Claude Code and Codex read it."""
+        command = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        ask = lambda event: subprocess.run(["sh", "-c", command], input=json.dumps(event), capture_output=True, text=True)
+        self.assertIn("load the ultrapowers-build skill", ask({"hook_event_name": "SessionStart"}).stdout)
+        silent = ask({"conversationId": "x", "workspacePaths": []})
+        self.assertEqual((silent.returncode, silent.stdout), (0, ""))
+
     def test_a_broken_event_only_stops_pushes(self):
         self.assertEqual(self.guard("not json: git push").returncode, 2)
         self.assertEqual(self.guard("not json").returncode, 0)

@@ -1,7 +1,7 @@
 {
   "name": "ultrapowers",
   "version": "2.0.0",
-  "description": "Orca coordination, model selection, and atomic commits.",
+  "description": "Plan, build and review with AI agents, where a push needs proof.",
   "author": {
     "name": "DerekNGAI"
   },

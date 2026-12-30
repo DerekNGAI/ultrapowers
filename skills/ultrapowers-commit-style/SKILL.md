@@ -78,7 +78,7 @@ Run `git revert <sha>`, then give the commit the header `revert: <reverted heade
 ## Examples
 
 ```
-feat(orca-poteto): clean up worktrees after a run
+feat(build): clean up worktrees after a run
 ```
 
 ```
