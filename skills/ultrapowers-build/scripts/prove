@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run this repository's verify on the current commit. A pass is recorded, and the guard then allows the push.
+# usage: prove [folder for the proof]
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+state=$(git rev-parse --path-format=absolute --git-common-dir)/ultrapowers
+verify=$root/.ultrapowers/verify
+[ -e "$verify" ] || [ -L "$verify" ] || verify=$state/verify
+if [ ! -x "$verify" ]; then
+  [ -e "$verify" ] && echo "Not executable: chmod +x $verify" >&2 && exit 3
+  echo "No verify command here yet. Set one up: $(cd "$(dirname "$0")/.." && pwd)/references/first-time.md" >&2
+  exit 3
+fi
+
+unsaved() { git -C "$root" status --porcelain -unormal; }
+if [ -n "$(unsaved)" ]; then
+  printf 'verify has to test exactly what gets pushed, and these are not in the commit:\n%s\n' "$(unsaved)" >&2
+  echo "Commit what belongs to this change. Leave anything else alone and run prove in a clean worktree." >&2
+  exit 4
+fi
+
+commit=$(git rev-parse --short HEAD)
+tree=$(git rev-parse 'HEAD^{tree}')
+PROOF_DIR=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "${1:-$state/proof/$commit}")
+if [[ $PROOF_DIR/ == "$root"/* && $PROOF_DIR/ != "$root"/.git/* ]]; then
+  echo "The proof folder has to be outside the checkout, or the checkout would no longer be clean: $PROOF_DIR" >&2
+  exit 4
+fi
+mkdir -p "$PROOF_DIR"
+export PROOF_DIR
+cd "$root"
+
+passed=yes
+"$verify" > "$PROOF_DIR/verify.log" 2>&1 < /dev/null || passed=no
+tail -n 40 "$PROOF_DIR/verify.log"
+if [ $passed = no ]; then
+  echo "verify FAILED on $commit. Whole log: $PROOF_DIR/verify.log" >&2
+  exit 1
+fi
+if [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ] || [ -n "$(unsaved)" ]; then
+  printf 'verify changed the checkout, so this pass does not count:\n%s\n' "$(unsaved)" >&2
+  exit 5
+fi
+
+mkdir -p "$state/passed"
+echo "$commit $(date -u +%FT%TZ) $PROOF_DIR" > "$state/passed/$tree"
+echo "verify passed on $commit. Proof: $PROOF_DIR"
