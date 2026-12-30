@@ -375,6 +375,27 @@ class Agents(Case):
 
 
 class Prove(Case):
+    def test_setup_check_is_read_only_even_on_a_dirty_checkout(self):
+        self.sh("touch stray")
+        done = self.prove("--check-setup")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(str(self.repo / ".ultrapowers/verify"), done.stdout)
+        self.assertEqual(list(self.look_back.parent.iterdir()), [self.look_back])
+        self.blocks("git push", "verify has not passed")
+
+    def test_setup_detects_missing_broken_and_local_verifiers(self):
+        self.sh("git rm -rq .ultrapowers && git commit -qm none")
+        verify = self.look_back.parent / "verify"
+        self.assertEqual(self.prove("--check-setup").returncode, 3)
+        verify.touch()
+        self.assertEqual(self.prove("--check-setup").returncode, 3)
+        verify.chmod(0o755)
+        self.assertEqual(self.prove("--check-setup").returncode, 3)
+        self.assertEqual(self.prove().returncode, 3)
+        verify.write_text("#!/bin/sh\nexit 1\n")
+        self.assertEqual(self.prove("--check-setup").returncode, 0)
+        self.assertEqual(self.prove().returncode, 1)
+
     def test_failed_rerun_revokes_pass_until_next_success(self):
         self.sh("printf '#!/bin/sh\ntest ! -f ../outage\n' > .ultrapowers/verify && git commit -qam verify")
         self.assertEqual(self.prove().returncode, 0)
@@ -412,7 +433,8 @@ class Prove(Case):
             done = self.prove()
             self.assertEqual(done.returncode, 3)
             self.assertIn(str(self.look_back), done.stderr)
-            self.assertIn("first-time.md", done.stderr)
+            self.assertIn("/ultrapowers-setup", done.stderr)
+            self.assertEqual(self.prove("--check-setup").returncode, 3)
             self.blocks("git push", "verify has not passed")
         self.look_back.write_text("1. Shop filter forgotten: #4, #9, #17\n")
         self.assertEqual(self.prove().returncode, 0)

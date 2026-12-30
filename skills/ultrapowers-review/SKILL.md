@@ -21,11 +21,11 @@ Never edit code, post comments or merge on your own. Fixes go through `ultrapowe
 
 **Is it for this commit?** The proof has to belong to the pull request's current head: `<git common dir>/ultrapowers/passed/` has a file named after that commit's tree (`git rev-parse <commit>^{tree}`), and it says when `verify` passed and where the proof is. If it isn't there, check that commit out in a clean worktree and run `scripts/prove` from the `ultrapowers-build` skill. `prove` finds `verify` by itself: it is `.ultrapowers/verify`, or `<git common dir>/ultrapowers/verify` where the repository isn't the user's.
 
-If `prove` asks for `look-back.md`, follow [steps 2 and 5](../ultrapowers-build/references/first-time.md#2-look-back). Save the history in the shared Git directory, retry `prove` and include the suggestions in your review.
+If `prove` exits 3, follow [Setup](../ultrapowers-setup/SKILL.md) for the missing parts on the exact head. Include its results in your review. Keep any setup changes out of the reviewed branch.
 
 **No proof**, as with a colleague's pull request: work out the three lines (must work, proof, must fail) from its description. Run the app on the base and on the head, each in its own worktree, and save before and after. Then follow [test it](references/test.md). With no way to run the app, say so at the top, because everything below it is then only reading.
 
-Post this per piece, then the findings:
+Check each new or changed protection against the diff and [its required location and evidence](../ultrapowers-setup/references/protections.md). Report [protection changes](../ultrapowers-setup/references/protections.md#report-changes) with this proof per piece, then the findings:
 
 ```
 ## <Piece>: <what it does, in one plain sentence>
@@ -69,12 +69,8 @@ Give the order, and one command per piece.
 A late catch is a mistake found after Build called the work done. When fixing one through `ultrapowers-build`:
 
 1. Say in one line why nothing caught it earlier.
-2. Stop it with the first of these that works:
-   1. Change the code so the mistake can't be written, such as one function everybody has to go through.
-   2. A lint rule or a type.
-   3. A test, or a check in `verify`.
-   4. A written note in the repository's `AGENTS.md`. Last, because notes get skipped.
-3. Run the new check on the old code. It has to fail there and pass on the fix.
+2. Use the strongest applicable [protection](../ultrapowers-setup/references/protections.md) in its native file.
+3. Show the failing case on the old code and a pass on the fix. Report what changed, where it lives and the evidence. Label manual guidance explicitly.
 4. Search for older copies of the same mistake and fix those too, in their own commit.
 
 ## Is this comment valid?
