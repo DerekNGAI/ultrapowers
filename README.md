@@ -1,81 +1,78 @@
 # ultrapowers
 
-Version 2.0.0. Agent skills for multi-agent work coordinated by Orca, model selection, and atomic commits. Each skill is a folder under `skills/` in the [Agent Skills](https://agentskills.io) format. The repository root is also a Claude Code plugin named `ultrapowers`.
+Version 3.0.0. A way to build software with AI agents where "done" means a command proved it, not that an agent said so. It works in Claude Code, Codex, Grok Build and Antigravity.
+
+## The flow
+
+| | What happens | What you do |
+| --- | --- | --- |
+| **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
+| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then another vendor's model tries to break it | Look at the first working piece before the rest gets built |
+| **Review** `/ultrapowers-review <page, PR or comment>` | Shows the proof first and the code second. Turns every late catch into a check | Read the proof, read the risky code, merge |
+
+Small tasks skip the plan: ask for the change, and Build does it and proves it. Anything that touches login, money or stored data gets a list of what else it touches first.
+
+## `verify` and the guard
+
+`verify` is one command per repository that runs its tests and its real app. Build writes it the first time it works in a repository: in `.ultrapowers/`, committed, when the repository is yours, and inside `.git` when it isn't.
+
+`prove` runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
+
+- a push, until `verify` passed on that commit, in repositories that have a `verify`
+- a force-push to `main` or `master`, deleting them, or `git push` with `--mirror` or `--prune`, everywhere
+- whatever you list in `~/.config/ultrapowers/guard.conf`:
+
+```
+push <owner/repo> <branch or refs/tags/...> [<path> ...]   with paths: only when those files change
+read <path>
+run  <regular expression>                                  messages in git and gh commands don't count
+```
+
+For example:
+
+```
+push acme/deploy main
+push acme/shop refs/tags/*
+push acme/shop main db/* billing/*
+read ~/repos/shop/.env.production
+run  manage\.py migrate.*--settings=production
+```
+
+It only affects agents. Pushes you make in your own terminal go through. It catches honest mistakes, not a determined agent: a script that pushes on its own, or a push hidden in rare shell syntax, gets past it. In a repository without a `verify`, ordinary pushes go through.
 
 ## Skills
 
-- `ultrapowers-orca-poteto`. The default flow for every implementation task: setup, size and pick models, dispatch, finish, clean up. The coordinator never edits code. Each unit goes to one Orca worker: a plain worker for `simple` units (one or two files, obvious change), a poteto-mode worker with multi-model reviewers for `complex` ones. Units run one at a time unless you or your plan ask for parallel work. Every unit ships as a pull request; say "no PR" or "local only" to stop at the commit. Nothing is merged. When the run settles, the coordinator releases its workers, removes its clean worktrees and pushed local branches (remote branches and PRs stay), deletes its scratch files, and switches your checkout back.
-- `ultrapowers-orca-review`. Reviews a PR or diff with Claude Code's `code-review` skill, then has one read-only Orca worker per picked verifier model, on another vendor's agent, check every finding. Findings every verifier rejects are dropped; split verdicts are marked disputed. The report opens with a plain-language summary of what the PR does, then lists must-fix issues with an ELI5 each, pre-existing bugs, nits, and dropped false positives. It needs Orca, `ultrapowers-model-picker`, Claude Code's `code-review` skill, and `gh` for PR targets.
-- `ultrapowers-model-picker`. Suggests the models for implementation and review every run (Best value / Lowest cost / Highest capability) plus an effort budget, then waits for your pick. For poteto workers it writes poteto's role lines, like `/setup-pstack` does, into the worker brief. There is no default model file. See [Models](#models).
-- `ultrapowers-commit-style`. Atomic commits with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages. The agent reads the repository's own convention first, splits the change into atomic commits, stages by path, verifies, and writes a typed header with a body that explains why. It needs neither Orca nor poteto.
+- `ultrapowers-plan`, `ultrapowers-build`, `ultrapowers-review`: the flow above.
+- `ultrapowers-model-picker`: suggests who builds and who tries to break it (best value, lowest cost, highest capability) from current rankings and prices. There is no default model file.
+- `ultrapowers-commit-style`: atomic commits with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages.
 
-## Requirements
+## Needs
 
-For `ultrapowers-orca-poteto`:
-
-- Orca, with its `orchestration` skill installed.
-- poteto-mode (pstack), installed as a skill, for complex units.
-- The `ultrapowers-model-picker` skill from this repository.
-- A push remote and an authenticated GitHub CLI (`gh`), to open each unit's PR.
-
-The coordinator loads the installed orchestration skill. Each complex worker reads poteto-mode through an absolute path in its brief, with ultrapowers-model-picker's poteto role lines in place of `~/.cursor/rules/pstack-models.mdc`. Poteto then runs its own flow, including when to review, unchanged. Before dispatching, the coordinator asks the model question and waits for your reply. If a worker gets stuck at a prompt such as Codex's hooks review, the coordinator asks you to answer it rather than disabling hooks.
-
-The wrapper leaves both underlying skills and their standalone settings unchanged. Updates to their installed copies apply on the next run.
-
-## Models
-
-`ultrapowers-orca-poteto` uses the [`ultrapowers-model-picker`](skills/ultrapowers-model-picker/SKILL.md) skill, and any other skill or agent can load it the same way. Every run, it lists the models each installed agent can launch, keeping each model on its own vendor's agent (GPT on Codex, Claude on Claude Code, Grok on Grok Build, Gemini on Antigravity), ranks them against [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) and provider pricing, and asks one question:
-
-- **Implementation**, per unit: up to three rows, **Best value** (recommended), **Lowest cost**, and **Highest capability**, with capability evidence, effort, and input/output prices.
-- **Review models**, when a unit is complex: a multi-select with two models from different providers recommended.
-- **Budget**: `large` (xhigh), `medium` (high), or `small` (medium), the effort every role runs at, as in `/setup-pstack`.
-
-For each complex unit, the picks become poteto's role lines: the implementation model fills the code, judgment, and swarm roles, and the review models fill `interrogate reviewers`, `arena runners`, and `arena cross-judge pool`. Poteto runs one reviewer per listed model, so the number of review models you pick sets the review cost. A reviewer on another agent than the worker's, such as Claude for a Codex worker, runs as an Orca helper worker on that agent. The machine-wide pstack rule file is never written.
-
-Reply with your picks, or `recommended`. Naming models in your request skips the items it settles. Short model names must match exactly; ambiguous names get a follow-up question. Evidence is cached at `~/.cache/ultrapowers/model-ranking.md` for the day; when no ranking is available, the picker lists the launchable models unranked and asks you to choose.
+- `git`, `python3`, and `gh` signed in
+- [pstack](https://github.com/cursor/plugins)'s `blast-radius`, `why`, `architect`, `tdd`, `create-verification-skill` and `poteto-mode` (for its prototype playbook), and Matt Pocock's `grilling`, installed as skills
+- Orca with its `orchestration` skill, for work that has several pieces or needs a breaker
 
 ## Install
 
-### Claude Code plugin
-
-For one session, load the local repository without changing installed plugins or settings:
+All four agents, with magpie:
 
 ```sh
-claude --plugin-dir /absolute/path/to/ultrapowers
+magpie library plugin import DerekNGAI/ultrapowers
 ```
 
-For a persistent installation in the current project, register this repository's local marketplace, then install its root plugin:
+Codex asks you to trust the hooks after every install or update. Until you do, they don't run there.
 
-```sh
-claude plugin marketplace add /absolute/path/to/ultrapowers --scope local
-claude plugin install ultrapowers@ultrapowers --scope local
-```
-
-Start a new Claude Code session after installation. `local` scope saves enablement in the current project's `.claude/settings.local.json`. Use `project` scope for shared project settings or `user` scope for all projects. A local marketplace reads this plugin's files directly; restart the session or run `/reload-plugins` after edits. Hosted marketplace installs use cached copies.
-
-You can also install the published repository from inside Claude Code after the plugin commit is available there:
+Claude Code only:
 
 ```text
 /plugin install ultrapowers --marketplace DerekNGAI/ultrapowers
 ```
 
-The plugin exposes `/ultrapowers:ultrapowers-orca-poteto`, `/ultrapowers:ultrapowers-orca-review`, `/ultrapowers:ultrapowers-model-picker`, and `/ultrapowers:ultrapowers-commit-style`. It adds no agents, hooks, or global model settings.
-
-Validate a local copy with `claude plugin validate /absolute/path/to/ultrapowers`. See the official [plugin component reference](https://code.claude.com/docs/en/plugins/components) for supported metadata.
-
-Model-picker changes can be replayed against the fictional [behavioral scenarios](skills/ultrapowers-model-picker/tests/model-proposal-cases.json); give an evaluator only the inputs, then assess its choices against the checks.
-
-### Directory links for other agents
-
-Link the whole skill directory into the skill folder of every agent that should see it. Directory links keep the instructions and configuration together and share one editable config:
+## Check a change to this repository
 
 ```sh
-ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.agents/skills/ultrapowers-orca-poteto
-ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.codex/skills/ultrapowers-orca-poteto
-ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.claude/skills/ultrapowers-orca-poteto
-ln -s "$PWD/skills/ultrapowers-orca-poteto" ~/.grok/skills/ultrapowers-orca-poteto
+python3 tests/test_guard.py
+claude plugin validate .
 ```
 
-Link `ultrapowers-orca-review`, `ultrapowers-model-picker`, and `ultrapowers-commit-style` the same way, for example `ln -s "$PWD/skills/ultrapowers-model-picker" ~/.codex/skills/ultrapowers-model-picker`. `ultrapowers-orca-poteto` and `ultrapowers-orca-review` need `ultrapowers-model-picker` installed beside them. `ultrapowers-orca-review` runs its review step only in Claude Code, where `code-review` is built in.
-
-Use these commands only for destinations that do not already exist. If an agent has a copied installation, update the whole skill directory, including `SKILL.md` and references. Start a fresh coordinator conversation to use the updated instructions without previously loaded poteto instructions.
+Model-picker changes can be replayed against the fictional [scenarios](skills/ultrapowers-model-picker/tests/model-proposal-cases.json): give an evaluator only the inputs, then compare its choices with the checks.
