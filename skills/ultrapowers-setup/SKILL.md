@@ -2,7 +2,7 @@
 name: ultrapowers-setup
 description: Set up repository verification before the first Build. Use /ultrapowers-setup again to reassess coverage, recurring mistakes and existing protections. Detect which operation is needed automatically.
 metadata:
-  version: "3.1.1"
+  version: "3.2.0"
 ---
 
 # Setup
