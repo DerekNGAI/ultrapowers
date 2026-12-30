@@ -25,7 +25,7 @@ Approved: no
 | <question> | You | <what they answered> |
 | <question> | Legal | **Open.** Piece 2 waits for it. |
 | <question> | Operations | **Open.** Nothing waits for it. |
-| Who builds, and who tries to break it? | You | Suggested: <agent> builds, <agent from another vendor> breaks, each on its own default model |
+| Who builds, and who tests it? | You | Suggested: <agent> builds, <agent from another vendor> tests, each on its own default model |
 
 ## Pieces
 | # | What works when it's done | Status |

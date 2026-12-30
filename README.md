@@ -7,7 +7,7 @@ Version 3.0.0. A way to build software with AI agents where "done" means a comma
 | | What happens | What you do |
 | --- | --- | --- |
 | **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
-| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then another vendor's model tries to break it | Look at the first working piece before the rest gets built |
+| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then another vendor's agent tests it in the running app | Look at the first working piece before the rest gets built |
 | **Review** `/ultrapowers-review <page, PR or comment>` | Shows the proof first and the code second. Turns every late catch into a check | Read the proof, read the risky code, merge |
 
 Small tasks skip the plan: ask for the change, and Build does it and proves it. Anything that touches login, money or stored data gets a list of what else it touches first.
@@ -50,21 +50,21 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 | **Build** First change in a repository: write `verify` | `create-verification-skill` |
 | 4. Cut it into small pieces | none, Orca starts one worker per piece |
 | 5. Build one piece and run it | `tdd`, `architect` when it needs a new module, `ultrapowers-commit-style` |
-| 6. Try to break it | Claude Code's own `code-review` for leads, Orca starts the breaker |
+| 6. Let another vendor test it | Claude Code's own `code-review` for leads, Orca starts the tester |
 | **Review** 7. Open the proof first | none, or the same as step 6 when a pull request has no proof yet |
 | 8. Merge one piece at a time | none |
 | 9. Turn every late catch into a check | none |
 
 A small task runs 5, 7, 8 and 9. A small but risky one runs 1 and 5 to 9. A big one runs all nine.
 
-The agent you talk to builds. The breaker is an agent from another vendor, because a model tends to miss its own mistakes. Each runs on the model you set in it, unless you name another.
+The agent you talk to builds. The tester is an agent from another vendor, because a model tends to miss its own mistakes. Each runs on the model you set in it, unless you name another.
 
 ## Needs
 
 - `git`, `python3`, and `gh` signed in
 - [pstack](https://github.com/cursor/plugins), for `blast-radius`, `why`, `tdd`, `architect`, `create-verification-skill` and `poteto-mode`
 - Matt Pocock's [`grilling`](https://github.com/mattpocock/skills)
-- Orca, for work that has several pieces or needs a breaker
+- Orca, for work that has several pieces or needs a tester
 
 ## Install
 
