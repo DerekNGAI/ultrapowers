@@ -70,6 +70,8 @@ The agent you talk to builds. Risky and big changes, and pull requests without p
 | Repeats each failure, fixes the real ones | Claude | Antigravity | Codex | Grok |
 | Reads the proof and merges | You | You | You | You |
 
+The tester submits its own report before seeing the code review findings. It then tries to reproduce those findings on the same commit.
+
 The tester is the first of Antigravity, Claude, Grok and Codex that is installed and didn't build it. Each agent runs on the model you set in it. Name another agent or model and that one is used.
 
 ## Needs
