@@ -5,11 +5,17 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 state=$(git rev-parse --path-format=absolute --git-common-dir)/ultrapowers
+guide=$(cd "$(dirname "$0")/.." && pwd)/references/first-time.md
 verify=$root/.ultrapowers/verify
 [ -e "$verify" ] || [ -L "$verify" ] || verify=$state/verify
 if [ ! -x "$verify" ]; then
   [ -e "$verify" ] && echo "Not executable: chmod +x $verify" >&2 && exit 3
-  echo "No verify command here yet. Set one up: $(cd "$(dirname "$0")/.." && pwd)/references/first-time.md" >&2
+  echo "No verify command here yet. Set one up: $guide" >&2
+  exit 3
+fi
+look_back=$state/look-back.md
+if [ ! -f "$look_back" ] || ! grep -q '[^[:space:]]' "$look_back"; then
+  echo "Follow step 2 of $guide to record recurring mistakes or 'none found' in $look_back. Run prove again, then include step 5 in your report." >&2
   exit 3
 fi
 

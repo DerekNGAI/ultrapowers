@@ -16,7 +16,9 @@ Small tasks skip the plan: ask for the change, and Build does it and proves it. 
 
 `verify` is one command per repository that runs its tests and its real app. Build writes it the first time it works in a repository: in `.ultrapowers/`, committed, when the repository is yours, and inside `.git` when it isn't.
 
-`prove` runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
+Build also reads past fixes and review comments once per clone, even if `verify` already exists. Its first report explains what `verify` checks, what it misses and where it lives. For recurring mistakes it suggests up to five rules, with links to the examples. You choose which rules to add.
+
+`prove` checks for a nonblank local record in the shared Git directory (`ultrapowers/look-back.md`), runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
 
 - a push, until `verify` passed on that commit, in repositories that have a `verify`
 - a force-push to `main` or `master`, deleting them, or `git push` with `--mirror` or `--prune`, everywhere
@@ -47,7 +49,7 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 | **Plan** 1. Map how it works today | `blast-radius`, `why` |
 | 2. Put a name on every decision | `grilling` |
 | 3. Show it before building it | the prototype playbook in `poteto-mode` |
-| **Build** First change in a repository: write `verify` | `create-verification-skill` |
+| **Build** First change in a repository: look back at old mistakes, write `verify` | `create-verification-skill` |
 | 4. Cut it into small pieces | none, Orca starts one worker per piece |
 | 5. Build one piece and run it | `tdd`, `architect` when it needs a new module, `ultrapowers-commit-style` |
 | 6. Test it with two checks | the agent's own review command, then Orca starts the tester |

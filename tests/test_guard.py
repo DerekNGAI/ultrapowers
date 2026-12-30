@@ -32,6 +32,9 @@ class Case(unittest.TestCase):
         self.sh("git init -q --bare acme/app.git && git clone -q acme/app.git app 2>/dev/null", self.top)
         self.sh("mkdir .ultrapowers && printf '#!/bin/sh\\ntest ! -f broken\\n' > .ultrapowers/verify && chmod +x .ultrapowers/verify")
         self.sh("git add -A && git commit -qm one && git push -q origin main && git switch -qc feat && echo 1 > a && git add a && git commit -qm two")
+        self.look_back = self.repo / ".git/ultrapowers/look-back.md"
+        self.look_back.parent.mkdir()
+        self.look_back.write_text("Nothing came back.\n")
 
     def sh(self, command, cwd=None):
         done = sh(command, cwd or self.repo, **self.git_env)
@@ -130,7 +133,6 @@ class Push(Case):
         self.sh("git rm -rq .ultrapowers && git commit -qm none")
         self.allows("git push")
         hidden = self.repo / ".git/ultrapowers/verify"
-        hidden.parent.mkdir()
         hidden.write_text("#!/bin/sh\n")
         hidden.chmod(0o755)
         self.blocks("git push")
@@ -387,6 +389,20 @@ class Prove(Case):
         self.assertEqual(self.prove().returncode, 4)
         self.sh("rm stray && git rm -rq .ultrapowers && git commit -qm none")
         self.assertEqual(self.prove().returncode, 3)
+
+    def test_refuses_until_the_look_back_is_written(self):
+        self.look_back.unlink()
+        for content in (None, "", "  \n"):
+            if content is not None:
+                self.look_back.write_text(content)
+            done = self.prove()
+            self.assertEqual(done.returncode, 3)
+            self.assertIn(str(self.look_back), done.stderr)
+            self.assertIn("first-time.md", done.stderr)
+            self.blocks("git push", "verify has not passed")
+        self.look_back.write_text("1. Shop filter forgotten: #4, #9, #17\n")
+        self.assertEqual(self.prove().returncode, 0)
+        self.allows("git push")
 
     def test_verify_that_edits_files_does_not_count(self):
         self.sh("printf '#!/bin/sh\\necho x >> a\\n' > .ultrapowers/verify && git commit -qam v")
