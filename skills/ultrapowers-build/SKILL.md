@@ -9,7 +9,7 @@ metadata:
 
 Work is done when `verify` passed on that exact commit. `verify` is one command per repository that runs its tests and its real app. A guard blocks the push until then.
 
-If you are an Orca worker with a brief, follow the brief, not this skill. If the user names another workflow, such as poteto-mode, use that one.
+If you are an Orca worker with a brief, follow the brief, not this skill. If the user names another workflow, such as poteto-mode, use that one. While Setup prepares its own files, follow Setup directly to avoid recursion.
 
 Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/skills`, `~/.codex/skills`, `~/.grok/skills` or `~/.gemini/config/skills`. Your skill tool hides some of them, so read the file. If one is missing, say so in one line and carry on.
 
@@ -23,7 +23,7 @@ Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/
 
 Say the size and why in one line. The user's word overrides it.
 
-**First change in this repository.** Follow [first time](references/first-time.md) if `verify` is missing from both `.ultrapowers/` and `<git common dir>/ultrapowers/`, or if `<git common dir>/ultrapowers/look-back.md` is missing or blank. With an existing `verify`, do only steps 2 and 5. Skip setup for docs alone when there is no `verify`.
+**Before the first edit or worker dispatch in each target repository**, run [prove](scripts/prove) with `--check-setup`. Exit 0 means continue immediately. On exit 3, complete [ultrapowers-setup](../ultrapowers-setup/SKILL.md), repeat the check and resume this task. Resolve any other error first. Setup is mandatory for every size. Refresh happens only when the user invokes Setup.
 
 ## 4. Cut it into small pieces (big only)
 
@@ -41,7 +41,7 @@ Say the size and why in one line. The user's word overrides it.
 2. Write the test for them and watch it fail, following `tdd/SKILL.md`. A bug fix needs a test that fails on the old code. When only the look changes, before and after pictures do that job.
 3. Write the smallest change that passes. If it needs a new module or crosses several, follow `architect/SKILL.md` first.
 4. Run the real app and use the change the way a person would. Save before and after to the proof folder.
-5. If `verify` doesn't cover this yet, add it, plus its line in `features.md`.
+5. Follow [Protections](../ultrapowers-setup/references/protections.md) for tests and rules. Make sure `verify` runs the check and update the feature's line in `features.md`.
 6. Commit with `ultrapowers-commit-style`, then run `scripts/prove <proof folder>` from this skill's folder. Fix what fails, commit, run it again.
 
 The proof folder is `plans/<name>/proof/<piece>/` beside the page. Without a page, leave it out and `prove` picks one.
@@ -57,4 +57,4 @@ Follow [test it](../ultrapowers-review/references/test.md). Every real failure b
 - If the guard blocks you, do what its message says. Never look for a way around it. When it says a command is the user's to run, give them the command.
 - **Big: stop after the first piece.** Post "Piece 1 works: ..." with before and after and how to try it, then end your turn. Build the rest after "looks right, continue".
 
-Report what works now, the proof folder, the pull request, anything you could not check, and the next command: `/ultrapowers-review <page or pull request>`. On the first change in a repository, end with [this block](references/first-time.md#5-show-the-user): what `verify` is, and the old mistakes the user can pick rules for.
+Report what works now, the proof folder, the pull request, [protection changes](../ultrapowers-setup/references/protections.md#report-changes), anything you could not check and the next command `/ultrapowers-review <page or pull request>`. Include Setup's findings if it ran.
