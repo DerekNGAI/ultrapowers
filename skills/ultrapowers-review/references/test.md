@@ -1,17 +1,21 @@
 # Test it
 
-An agent from **another vendor** than the builder tests the change in the running app. An opinion doesn't count. A failing run does.
+Two checks, because each finds what the other misses: one agent **reads the code**, and an agent from **another vendor** than the builder **uses the app**. Do both before you report, even when the first one already found problems. An opinion doesn't count. A failing run does.
 
-1. **Collect leads.** In Claude Code, run the `code-review` skill with `high <target>`, without `--fix` or `--comment`. Its findings are leads, not verdicts. Other agents skip this.
+1. **Read the code.** Run your own review command on the change and keep its findings as leads. Do this even when there is no tester. It must not fix or post anything.
+   - Claude Code: the `code-review` skill with `high <branch>`, without `--fix` or `--comment`.
+   - Codex: `codex review --base <base>`.
+   - Grok: `/review --branch <branch>`. Never a pull request number, because then it posts to GitHub.
+   - Antigravity has no such command, so its tester does the reading. Write this under LEADS: "None yet. Run your own code review command on this change first (<base>...<branch>). Show each finding by running it, or drop it."
 2. **Use the app.** Start one tester as an Orca worker with the prompt below: the agent the user approved, or else the first of Antigravity (`agy`), Claude, Grok and Codex that is installed and is neither the builder nor this chat's agent. It gets its own new worktree on the exact commit (`--worktree new-child --base-branch <branch>`), so it can write throwaway tests. [Workers](../../ultrapowers-build/references/workers.md) covers starting, stuck prompts and clean-up.
-3. **Repeat every failure yourself** in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
+3. **Repeat every failure yourself**, the leads included, in a clean worktree on that commit. It fails for you too: it's a finding. It doesn't: list it under "Not proven", where it blocks nothing.
 4. After the fixes, send the same tester the new commit once. Whatever is still open after that goes under "Still a risk".
 
 **When the purpose of the change is login, permissions or the guard itself:** put the filled-in prompt in your report and start the tester after the user's yes. Model vendors look twice at that kind of task, and it runs on the user's account. A feature that only has to respect permissions doesn't need this.
 
 **The model refuses:** stop. Show the user the message and suggest another vendor. Never send it again, and never reword it to get past the refusal.
 
-**No tester**, because of a refusal or because Orca isn't there: write "Not tested by another vendor" in the proof until one has run. Your own tries don't count as the tester.
+**No tester**, because of a refusal or because Orca isn't there: write "Not tested by another vendor" and the reason in the proof until one has run. There is no other reason to leave it out. Your own tries don't count as the tester. In Antigravity, read the change yourself then, so that somebody did.
 
 ```
 TASK     Test a change to our own app before we merge it, and report where it goes wrong.

@@ -7,7 +7,7 @@ Version 3.0.0. A way to build software with AI agents where "done" means a comma
 | | What happens | What you do |
 | --- | --- | --- |
 | **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
-| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then another vendor's agent tests it in the running app | Look at the first working piece before the rest gets built |
+| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then one agent reads the change, and another vendor's agent tests it in the running app | Look at the first working piece before the rest gets built |
 | **Review** `/ultrapowers-review <page, PR or comment>` | Shows the proof first and the code second. Turns every late catch into a check | Read the proof, read the risky code, merge |
 
 Small tasks skip the plan: ask for the change, and Build does it and proves it. Anything that touches login, money or stored data gets a list of what else it touches first.
@@ -50,14 +50,25 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 | **Build** First change in a repository: write `verify` | `create-verification-skill` |
 | 4. Cut it into small pieces | none, Orca starts one worker per piece |
 | 5. Build one piece and run it | `tdd`, `architect` when it needs a new module, `ultrapowers-commit-style` |
-| 6. Let another vendor test it | Claude Code's own `code-review` for leads, Orca starts the tester |
+| 6. Test it with two checks | the agent's own review command, then Orca starts the tester |
 | **Review** 7. Open the proof first | none, or the same as step 6 when a pull request has no proof yet |
 | 8. Merge one piece at a time | none |
 | 9. Turn every late catch into a check | none |
 
 A small task runs 5, 7, 8 and 9. A small but risky one runs 1 and 5 to 9. A big one runs all nine.
 
-The agent you talk to builds. The tester is an agent from another vendor, because a model tends to miss its own mistakes. Each runs on the model you set in it, unless you name another.
+## Who checks the work
+
+The agent you talk to builds. Risky and big changes, and pull requests without proof, then get two checks, because each finds what the other misses:
+
+| | You chat in Claude Code | In Antigravity | In Codex | In Grok |
+| --- | --- | --- | --- | --- |
+| Reads the code | Claude, `code-review` | Claude, `code-review` | Codex, `codex review` | Grok, `/review` |
+| Uses the app, with [this prompt](skills/ultrapowers-review/references/test.md) | Antigravity | Claude | Antigravity | Antigravity |
+| Repeats each failure, fixes the real ones | Claude | Antigravity | Codex | Grok |
+| Reads the proof and merges | You | You | You | You |
+
+The tester is the first of Antigravity, Claude, Grok and Codex that is installed and didn't build it. Each agent runs on the model you set in it. Name another agent or model and that one is used.
 
 ## Needs
 

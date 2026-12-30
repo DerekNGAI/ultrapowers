@@ -46,14 +46,14 @@ Say the size and why in one line. The user's word overrides it.
 
 The proof folder is `plans/<name>/proof/<piece>/` beside the page. Without a page, leave it out and `prove` picks one.
 
-## 6. Let another vendor test it (big, or risky)
+## 6. Test it with two checks (big, or risky)
 
 Follow [test it](../ultrapowers-review/references/test.md). Every real failure becomes a failing test first, then a fix, then a commit and a new `prove`.
 
 ## Gate: push and show
 
 - Commit, `prove` and push are three separate commands. The guard refuses them on one line, because it looks before the line runs.
-- Push your own branch and open a pull request. Put the three lines, what the tester found, and what could still go wrong in its description. Never merge it or turn on auto-merge. A narrower request, such as "commit only", wins.
+- Push your own branch and open a pull request. Put the three lines, what the two checks found, and what could still go wrong in its description. Never merge it or turn on auto-merge. A narrower request, such as "commit only", wins.
 - If the guard blocks you, do what its message says. Never look for a way around it. When it says a command is the user's to run, give them the command.
 - **Big: stop after the first piece.** Post "Piece 1 works: ..." with before and after and how to try it, then end your turn. Build the rest after "looks right, continue".
 
