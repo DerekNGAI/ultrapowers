@@ -1,6 +1,6 @@
 # ultrapowers
 
-Version 3.1.1. A way to build software with AI agents where "done" means a command proved it, not that an agent said so. It works in Claude Code, Codex, Grok Build and Antigravity.
+Version 3.2.0. A way to build software with AI agents where "done" means a command proved it, not that an agent said so. It works in Claude Code, Codex, Grok Build and Antigravity.
 
 ## The flow
 
