@@ -16,7 +16,7 @@ Files written like `why/SKILL.md` are in your agent's skills folder: `~/.claude/
 | Size | When | What to do |
 | --- | --- | --- |
 | **Small** | One sentence says what done looks like, nobody else has to decide anything, and it doesn't touch login, money or stored data | No plan. Go straight to `ultrapowers-build` |
-| **Small but risky** | Still one sentence, but it touches login, money or stored data | Step 1 only. Post the list of what else it touches, plus the breaker the model picker suggests, and end your turn. Approving the list starts `ultrapowers-build` |
+| **Small but risky** | Still one sentence, but it touches login, money or stored data | Step 1 only. Post the list of what else it touches and [who will try to break it](../ultrapowers-review/references/break.md), then end your turn. Approving the list starts `ultrapowers-build` |
 | **Big** | It needs several pieces, or someone else has to decide something | All three steps |
 
 Say the size and why in one line. The user's word overrides it.
@@ -41,7 +41,7 @@ Load `grilling` and question the idea. Then walk through every way it can fail: 
 ## 3. Show it before building it
 
 1. Show the result, not a description of it: a mock-up for a screen, a sample for a document, worked numbers for a calculation. Include the awkward cases: longest name, zero, blank, largest amount, an old record. Follow `poteto-mode/playbooks/prototype.md`.
-2. Load `ultrapowers-model-picker` for one builder and one breaker. Its suggestion is a row on the page, not a separate question.
+2. Put who builds and who tries to break it on the page, as a row and not a separate question. This chat's agent builds. [Break it](../ultrapowers-review/references/break.md) says who breaks.
 3. Write [the page](references/page.md).
 
 ## Gate
