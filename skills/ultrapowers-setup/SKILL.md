@@ -2,7 +2,7 @@
 name: ultrapowers-setup
 description: Set up repository verification before the first Build, and choose which agents plan, build, review and test. Use /ultrapowers-setup again to reassess coverage, recurring mistakes and existing protections, or to change those agents. Detect which operation is needed automatically.
 metadata:
-  version: "3.2.0"
+  version: "3.3.0"
 ---
 
 # Setup

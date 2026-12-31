@@ -2,7 +2,7 @@
 name: ultrapowers-commit-style
 description: Atomic commits with Conventional Commits messages. Use when creating a git commit, writing or rewording a commit message, or splitting changes into commits.
 metadata:
-  version: "3.2.0"
+  version: "3.3.0"
 ---
 
 # Commit style

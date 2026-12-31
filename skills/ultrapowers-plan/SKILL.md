@@ -2,7 +2,7 @@
 name: ultrapowers-plan
 description: Turn an idea or ticket into one page the user approves before any code is written. Maps how it works today, puts a name on every decision, and shows mock-ups. Use when asked to plan, design, scope, or spec a feature or a risky change, and for /ultrapowers-plan.
 metadata:
-  version: "3.2.0"
+  version: "3.3.0"
 ---
 
 # Plan
