@@ -12,18 +12,22 @@ You show the user what was proven, what wasn't, and the few files worth their ow
 | You were given | Do |
 | --- | --- |
 | A `page.md` | Steps 7 to 9 for every pushed piece |
-| A pull request, branch, or nothing (the current diff) | Make the missing proof first, then steps 7 to 9 |
+| A pull request, branch, or nothing (the current diff) | Start at step 7 regardless of size |
 | A review comment someone wrote | [Is this comment valid?](#is-this-comment-valid) |
 
-Never edit code, post comments or merge on your own. Fixes go through `ultrapowers-build`.
+Review locally. Never edit reviewed code. Posting, merging and fixing each need a separate request. Route fixes through `ultrapowers-build` with its size and risk checks.
+
+For every review, including a single comment, follow [Run cleanup](../ultrapowers-build/references/cleanup.md) from the first temporary resource. Finish tester follow-ups and save commands, reports and reproductions in the run's proof folder outside the checkouts. Clean up and report removals and retained paths with reasons even on failure or a blocked merge. Never wait for a fix, push or merge.
 
 ## 7. Open the proof first
 
-**Is it for this commit?** The proof has to belong to the pull request's current head: `<git common dir>/ultrapowers/passed/` has a file named after that commit's tree (`git rev-parse <commit>^{tree}`), and it says when `verify` passed and where the proof is. If it isn't there, check that commit out in a clean worktree and run `scripts/prove` from the `ultrapowers-build` skill. `prove` finds `verify` by itself: it is `.ultrapowers/verify`, or `<git common dir>/ultrapowers/verify` where the repository isn't the user's.
+**Before verification**, pin the base and head commit IDs. Take must work, proof and must fail from the page or PR description. Look up `git rev-parse <head>^{tree}` under `<git common dir>/ultrapowers/passed/` for the verification date and proof path. Inspect the evidence and record what's missing for this version, including the comparison and both checks.
 
-If `prove` exits 3, follow [Setup](../ultrapowers-setup/SKILL.md) for the missing parts on the exact head. Include its results in your review. Keep any setup changes out of the reviewed branch.
+**If proof was missing at entry**, run the Build skill's `scripts/prove <proof folder>` in a clean worktree on the pinned head. On exit 3, follow [Setup](../ultrapowers-setup/SKILL.md) for missing parts off the reviewed branch, retry on the exact head and include Setup's results.
 
-**No proof**, as with a colleague's pull request: work out the three lines (must work, proof, must fail) from its description. Run the app on the base and on the head, each in its own worktree, and save before and after. Then follow [test it](references/test.md). With no way to run the app, say so at the top, because everything below it is then only reading.
+When proof was missing at entry, run the same scenario on base and head in separate worktrees and save both outcomes even after a fresh verification pass. Follow [Test it](references/test.md) for the code review and independent app test. Reuse completed checks for this version. Report unavailable checks and reasons. If the app can't run, say so at the top.
+
+Label results with both IDs. Recheck the PR before the verdict. If it moved, keep the old results under the tested IDs and repeat step 7 for the new pair before calling the verdict current.
 
 Check each new or changed protection against the diff and [its required location and evidence](../ultrapowers-setup/references/protections.md). Report [protection changes](../ultrapowers-setup/references/protections.md#report-changes) with this proof per piece, then the findings:
 
@@ -52,9 +56,9 @@ Leave out empty sections. **Read this code** names only code that handles login,
 
 ## Gate
 
-Only **Must fix** findings block review. A run must show that this change breaks an agreed requirement or causes a regression with material impact. Compare with the base when the cause is unclear. Report pre-existing issues, small things and unproven concerns once for information.
+Only **Must fix** findings block merge. A run must show that this change breaks an agreed requirement or causes a regression with material impact. Compare with the base when the cause is unclear. Report pre-existing issues, small things and unproven concerns once for information.
 
-Review is done when each **Must fix** is fixed and verified or the user explicitly accepts it. Record accepted risks on the page or in the pull request's description. Required checks still have to pass before merge.
+Finish Review with the findings. Merge stays blocked until each **Must fix** is fixed and verified or the user explicitly accepts it. Record accepted risks on the page or, with permission, in the pull request's description. Required checks still have to pass before merge.
 
 ## 8. Merge one piece at a time
 
