@@ -36,7 +36,7 @@ Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/
 5. Follow [Protections](../ultrapowers-setup/references/protections.md) for tests and rules. Make sure `verify` runs the check and update the feature's line in `features.md`.
 6. Commit with `ultrapowers-commit-style`, then run `scripts/prove <proof folder>` from this skill's folder. Fix what fails, commit, run it again.
 
-The proof folder is `plans/<name>/proof/<piece>/` beside the page. Without a page, leave it out and `prove` picks one.
+Use a distinct proof folder per attempt under `plans/<name>/proof/<piece>/` beside the page or the run's proof directory without a page.
 
 ## 6. Test it with two checks (big, or risky)
 

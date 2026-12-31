@@ -4,10 +4,10 @@ You coordinate and the workers write the code. Run `orca skills get orchestratio
 
 ## Start
 
-1. Note each checkout's path, branch and `git status --porcelain`. Make a scratch folder with `mktemp -d` for the briefs.
+1. Follow [Run cleanup](cleanup.md) before starting workers. Note each checkout's path, branch and status. Use the run's scratch folder for briefs.
 2. Fill in the brief below, one file per piece. The worker sees nothing else, so give paths, not "as discussed".
 3. Start it in a new worktree, with the builder from the page: `ORCA orchestration worker-start --spec-file <brief> --worktree new-child --name <piece> --agent <agent>`. It runs on the model that agent is set to. Add `--model <id>` and `--effort <level>` only when the user named them. From the second piece on, add `--base-branch <the last piece's branch>`. When the piece belongs to another repository than this chat's, add `--repo <selector>` (`ORCA repo list --json`). If Orca doesn't know that repository, ask the user to add it.
-4. Check in the receipt that the worktree is of the right repository, and that the agent is the one on the page. Then end your turn. Orca wakes you.
+4. Check the repository, starting commit and agent in the receipt. Register the new worktree immediately as described in [Run cleanup](cleanup.md). Then end your turn. Orca wakes you.
 
 Answer a worker's question from the page or the map. Ask the user only what those don't settle.
 
@@ -45,7 +45,7 @@ WORKTREE    The one Orca made for you, on branch <branch>. Edit nothing outside 
 STOP        Do not push. Past about 400 changed lines, or when something needs a decision the page
             doesn't settle, stop and ask with Orca's `ask`.
 
-DONE        `worker_done --report-path <scratch>/<piece>.md` with: commit, the three lines and how each
+DONE        `worker_done --report-path <proof folder>/<piece>.md` with: commit, the three lines and how each
             was shown, protection changes with paths and evidence, commands run and what they printed,
             what you could not check.
 ```
@@ -56,9 +56,4 @@ Read the diff and the proof against the three lines yourself, and check that `<g
 
 ## Clean up
 
-When every piece is pushed and nothing waits for the user, and only for what this run created:
-
-1. Release workers that are still open: `ORCA orchestration worker-release --dispatch <id>`.
-2. Remove each worktree whose `git status --porcelain` is empty: `ORCA worktree rm --worktree <selector> --json`. Never `--force`. Keep the others and say why.
-3. Delete a removed worktree's local branch once it is pushed: `git branch -d`, never `-D`.
-4. Delete the scratch folder. Keep the plan folder.
+Apply [Run cleanup](cleanup.md#at-every-exit) per finished piece. On a pause keep the checkout, worker and branches needed to resume the stack.

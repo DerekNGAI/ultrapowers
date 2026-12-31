@@ -364,7 +364,10 @@ class Agents(Case):
         """Antigravity logs an error for plain text here. Claude Code and Codex read it."""
         command = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
         ask = lambda event: subprocess.run(["sh", "-c", command], input=json.dumps(event), capture_output=True, text=True)
-        self.assertIn("load the ultrapowers-build skill", ask({"hook_event_name": "SessionStart"}).stdout)
+        startup = ask({"hook_event_name": "SessionStart"}).stdout
+        for route in ("load the ultrapowers-build skill", "ultrapowers-plan", "ultrapowers-review",
+                      "ultrapowers-build/references/routing.md"):
+            self.assertIn(route, startup)
         silent = ask({"conversationId": "x", "workspacePaths": []})
         self.assertEqual((silent.returncode, silent.stdout), (0, ""))
 
@@ -372,6 +375,83 @@ class Agents(Case):
         self.assertEqual(self.guard("not json: git push").returncode, 2)
         self.assertEqual(self.guard("not json").returncode, 0)
         self.assertEqual(self.guard({"tool_name": "Bash", "tool_input": {"command": 7}}).returncode, 0)
+
+
+class Cleanup(Case):
+    def workflow(self, *args, content=None, code=0):
+        result = subprocess.run([PROVE.with_name("run"), *args], cwd=self.repo,
+                                input=content, text=True, capture_output=True,
+                                env={**os.environ, **self.git_env})
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result.stdout.strip()
+
+    def test_review_keeps_evidence_and_other_runs(self):
+        run = Path(self.workflow("start"))
+        other = self.workflow("start")
+        separate = Path(self.workflow(other, "add", "head", "HEAD"))
+        trees = []
+        for name, ref in [("base", "main"), ("head", "HEAD"), ("tester", "HEAD")]:
+            trees.append(Path(self.workflow(run, "add", name, ref)))
+            self.workflow(run, "put", name, "test case", content="reproduce")
+        self.workflow(run, "put", "scratch", "probe.sh", content="probe")
+        (run / "proof/report").write_text("results")
+        self.workflow(run, "finish")
+        self.workflow(run, "finish")
+        self.assertTrue(all(not tree.exists() for tree in trees))
+        self.assertFalse((run / "scratch").exists())
+        self.assertEqual((run / "proof/report").read_text(), "results")
+        self.assertEqual((run / "proof/tester/test case").read_text(), "reproduce")
+        self.assertTrue(separate.exists())
+        self.workflow(other, "finish")
+
+    def test_pause_and_retry_keep_uncertain_work(self):
+        run = self.workflow("start")
+        base = Path(self.workflow(run, "add", "base", "main"))
+        head = Path(self.workflow(run, "add", "head", "HEAD"))
+        self.workflow(run, "finish", "base")
+        self.assertFalse(base.exists())
+        self.assertTrue(head.exists())
+        self.workflow(run, "put", "head", "probe", content="first")
+        (head / "probe").write_text("edited")
+        self.assertIn("probe", self.workflow(run, "finish", code=1))
+        self.assertEqual((head / "probe").read_text(), "edited")
+        (head / "probe").unlink()
+        (self.repo / ".git/info/exclude").write_text("uploads/\n")
+        (head / "uploads").mkdir()
+        (head / "uploads/file").write_text("saved")
+        self.assertIn("uploads", self.workflow(run, "finish", code=1))
+        self.assertTrue((head / "uploads/file").exists())
+        (head / "uploads/file").unlink()
+        self.sh("git commit -qm unique --allow-empty", head)
+        self.assertIn("commit", self.workflow(run, "finish", code=1))
+        self.assertTrue(head.exists())
+
+    def test_replacement_and_staged_test_survive(self):
+        run = self.workflow("start")
+        tree = Path(self.workflow(run, "add", "head", "HEAD"))
+        self.workflow(run, "put", "head", "probe", content="saved")
+        self.sh("git add probe", tree)
+        self.workflow(run, "finish", code=1)
+        self.assertEqual((tree / "probe").read_text(), "saved")
+        self.sh("git restore --staged probe", tree)
+        (tree / "probe").unlink()
+        self.sh(f'git worktree remove "{tree}"')
+        self.sh(f'git worktree add --detach "{tree}" HEAD')
+        self.workflow(run, "finish", code=1)
+        self.assertTrue(tree.exists())
+        self.workflow(run, "put", "head", "probe2", content="new", code=1)
+        self.assertFalse((tree / "probe2").exists())
+
+    def test_rejects_existing_files_and_paths_outside_checkout(self):
+        run = self.workflow("start")
+        tree = Path(self.workflow(run, "add", "setup", "HEAD"))
+        (tree / "link").symlink_to(self.repo)
+        for target in ("a", "link/other", "../other", ".git", self.repo / "other"):
+            self.workflow(run, "put", "setup", target, content="new", code=1)
+        self.assertFalse((self.repo / "other").exists())
+        self.assertEqual((tree / "a").read_text(), "1\n")
+        self.workflow(run, "finish", code=1)
+        self.assertTrue((tree / "link").is_symlink())
 
 
 class Prove(Case):
