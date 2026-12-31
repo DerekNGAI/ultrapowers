@@ -11,7 +11,7 @@ The coordinator owns cleanup, including when a review finds blockers. Use the in
 | Need | Command |
 | --- | --- |
 | Detached checkout for a comparison, reproduction or Setup | `RUN <run> add base <commit>` prints the new path. |
-| New local Orca worker | Save the start receipt in proof. Immediately run `RUN <run> add tester-1 <starting-commit> <dispatch-id>`. Confirm it prints the receipt's checkout. Record start failures and partial allocations for inspection. |
+| New local Orca worker | [Launch](workers.md#start) records the receipt and registers each new checkout automatically. Shared checkouts stay outside removal. For a separately started new child only, use `RUN <run> add tester-1 <starting-commit> <dispatch-id>`. |
 | Brief, probe script or scratch file | `RUN <run> put scratch brief.md < source` creates a new file and prints its path. Use flat filenames. |
 | A test that must live inside a disposable checkout | After registration use `RUN <run> put tester-1 tests/probe.py < source`. Supply the contents on stdin. This creates the file exclusively and saves a proof copy. Use a fresh name for each revision. |
 

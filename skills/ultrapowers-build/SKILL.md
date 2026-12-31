@@ -26,6 +26,8 @@ Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/
 
 ## 5. Build one piece and run it
 
+For big or risky work and explicitly delegated small changes, the coordinator uses [Workers](references/workers.md) for one fresh builder per piece. Give it the steps below within the requested scope. Review and Test are separate stages launched by the original coordinator. Keep other small changes inline.
+
 1. Write three lines before any code:
    - **Must work**: what someone can do afterwards.
    - **Proof**: the check or picture that shows it.
@@ -34,13 +36,13 @@ Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/
 3. Write the smallest change that passes. If it needs a new module or crosses several, follow `architect/SKILL.md` first.
 4. Run the real app and use the change the way a person would. Save before and after to the proof folder.
 5. Follow [Protections](../ultrapowers-setup/references/protections.md) for tests and rules. Make sure `verify` runs the check and update the feature's line in `features.md`.
-6. Commit with `ultrapowers-commit-style`, then run `scripts/prove <proof folder>` from this skill's folder. Fix what fails, commit, run it again.
+6. When allowed, commit with `ultrapowers-commit-style`, then run `scripts/prove <proof folder>` from this skill's folder. Fix what fails, commit, run it again. If commits are excluded, run the checks directly and label the evidence as local.
 
 Use a distinct proof folder per attempt under `plans/<name>/proof/<piece>/` beside the page or the run's proof directory without a page.
 
 ## 6. Test it with two checks (big, or risky)
 
-Follow [test it](../ultrapowers-review/references/test.md). Every real failure becomes a failing test first, then a fix, then a commit and a new `prove`.
+Launch the [reviewer](../ultrapowers-review/SKILL.md#7-open-the-proof-first) and [independent tester](../ultrapowers-review/references/test.md) through Workers. Send confirmed failures to the builder for a failing test, fix and fresh verification. Respect the original commit limits.
 
 ## Gate: review the evidence and show the result
 

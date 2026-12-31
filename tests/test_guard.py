@@ -377,6 +377,107 @@ class Agents(Case):
         self.assertEqual(self.guard({"tool_name": "Bash", "tool_input": {"command": 7}}).returncode, 0)
 
 
+class Stages(Case):
+    def setUp(self):
+        super().setUp()
+        self.git_env["PATH"] = str(self.top) + os.pathsep + os.environ["PATH"]
+        cli = self.top / "orca"
+        cli.write_text('''#!/usr/bin/env python3
+import json, sys
+from pathlib import Path
+root = Path(__file__).parent
+args = sys.argv[1:]
+with (root / "calls").open("a") as log:
+    print(json.dumps(args), file=log)
+if args[1] == "installed":
+    result = {"agents": [{"id": "codex"}, {"id": "claude"}]}
+elif args[1] == "models":
+    result = {"models": [{"id": "chosen", "efforts": [{"value": "high"}]}]}
+elif args[1] == "worker-start":
+    if (root / "interrupted").exists():
+        sys.exit("interrupted")
+    result = {"runId": "r", "dispatchId": "d", "workspace": "shared", "agent": "codex"}
+elif "--full" in args:
+    provider = None if (root / "unknown").exists() else {"id": "codex", "model": "chosen"}
+    result = {"projection": {"provider": provider}}
+else:
+    state = "released" if (root / "released").exists() else "retained"
+    result = {"stage": "settled", "terminalState": state, "workspace": "shared",
+              "dispatchId": "d", "taskId": "task", "runId": "r"}
+    if "next" in args:
+        result.update(dispatchId="next", followUpOf="d", terminalState="retained")
+print(json.dumps({"ok": True, "result": result}))
+''')
+        cli.chmod(0o755)
+        self.run_dir = Path(self.invoke("start"))
+        self.brief = self.run_dir / "proof/brief.md"
+        self.brief.write_text("Inspect the local diff without editing.")
+        self.options = self.run_dir / "proof/options.json"
+        self.options.write_text(json.dumps({"request": {"review": {"model": "chosen", "effort": "high"}}}))
+
+    def invoke(self, *args, code=0):
+        result = subprocess.run([PROVE.with_name("run"), *args], cwd=self.repo, capture_output=True,
+                                text=True, env={**os.environ, **self.git_env})
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result.stdout.strip()
+
+    def test_fresh_launch_resume_and_shared_checkout(self):
+        stage = ("read", "review", "codex", "current", self.brief, self.options)
+        self.assertIn("chosen", self.invoke(self.run_dir, "preview", *stage))
+        self.invoke(self.run_dir, "launch", *stage)
+        self.invoke(self.run_dir, "launch", *stage, code=1)
+        calls = [json.loads(line) for line in (self.top / "calls").read_text().splitlines()]
+        launch, = [call for call in calls if call[1] == "worker-start"]
+        self.assertNotIn("--terminal", launch)
+        for flag, value in [("--agent", "codex"), ("--effort", "high"), ("--model", "chosen")]:
+            self.assertEqual(launch[launch.index(flag) + 1], value)
+        state = json.loads((self.run_dir / "stages.json").read_text())["read"]
+        self.assertEqual(state["observed"]["model"], "chosen")
+        self.assertEqual(state["receipt"]["dispatchId"], "d")
+        self.invoke(self.run_dir, "finish", code=1)
+        (self.top / "released").touch()
+        self.invoke(self.run_dir, "finish")
+        self.assertTrue(self.repo.exists())
+
+    def test_followup_retains_scratch_and_unknown_model(self):
+        (self.top / "unknown").touch()
+        self.invoke(self.run_dir, "launch", "plan", "plan", "codex", "current", self.brief)
+        (self.top / "released").touch()
+        self.invoke(self.run_dir, "follow", "plan", "next")
+        self.assertIn("next", self.invoke(self.run_dir, "finish", code=1))
+        state = json.loads((self.run_dir / "stages.json").read_text())["plan"]
+        self.assertFalse(state["observed"])
+        self.assertEqual(state["receipt"]["dispatchId"], "d")
+        self.assertTrue((self.run_dir / "scratch").exists())
+
+    def test_interrupted_launch_reconciles_without_repeating(self):
+        (self.top / "interrupted").touch()
+        args = (self.run_dir, "launch", "plan", "plan", "codex", "current", self.brief)
+        self.invoke(*args, code=1)
+        self.invoke(*args, code=1)
+        self.assertIn("reconcile", self.invoke(self.run_dir, "finish", code=1))
+        self.invoke(self.run_dir, "resume", "plan", "d")
+        (self.run_dir / "proof/plan.md").write_text("Draft ready")
+        self.invoke(self.run_dir, "report", "plan", "drafted", "HEAD")
+        self.assertIn("drafted", self.invoke(self.run_dir, "resume", "plan"))
+        self.assertEqual((self.top / "calls").read_text().count("worker-start"), 1)
+
+    def test_approved_revision_required(self):
+        page = self.top / "page.md"
+        page.write_text("Approved: no\n")
+        self.invoke(self.run_dir, "approve", page, code=1)
+        page.write_text("Approved: 2026-12-31\n")
+        self.invoke(self.run_dir, "approve", page)
+        self.options.write_text(json.dumps({"approval": str(page)}))
+        other_run = self.invoke("start")
+        self.invoke(other_run, "preview", "piece", "build", "codex", "HEAD", self.brief, self.options)
+        args = (self.run_dir, "launch", "piece", "build", "codex", "HEAD", self.brief, self.options)
+        page.write_text("Approved: 2026-12-31\nchanged scope")
+        self.invoke(*args, code=1)
+        self.invoke(other_run, *args[1:], code=1)
+        self.assertNotIn("worker-start", (self.top / "calls").read_text() if (self.top / "calls").exists() else "")
+
+
 class Cleanup(Case):
     def workflow(self, *args, content=None, code=0):
         result = subprocess.run([PROVE.with_name("run"), *args], cwd=self.repo,
