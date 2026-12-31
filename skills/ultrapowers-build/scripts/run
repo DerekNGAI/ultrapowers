@@ -32,10 +32,10 @@ def orca(*args):
     return response["result"]
 
 
-def workspace(dispatch, finished=False):
+def workspace(dispatch, followups=None):
     receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
-    if finished and (receipt["terminalState"] != "released" or receipt["stage"] != "settled"):
-        raise ValueError("worker still active or retained")
+    if followups is not None:
+        check_release(receipt, followups)
     for tree in orca("worktree", "list", "--repo", "path:" + str(repo))["worktrees"]:
         if tree["id"] != receipt["workspace"] or tree["isMainWorktree"]:
             continue
@@ -68,8 +68,8 @@ def save():
 def revision(page):
     path = Path(page).resolve()
     content = path.read_bytes()
-    dates = re.findall(r"^Approved: (\d{4}-\d{2}-\d{2})\r?$", content.decode(), re.M)
-    if len(dates) != 1:
+    dates = [line.partition(":")[2].strip() for line in content.decode().splitlines() if line.startswith("Approved:")]
+    if len(dates) != 1 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dates[0]):
         raise ValueError("expected one dated approval")
     date.fromisoformat(dates[0])
     return {"page": str(path), "sha256": hashlib.sha256(content).hexdigest()}
@@ -186,6 +186,8 @@ def resume(name, dispatch=None):
 
 def follow(name, dispatch):
     entry = stages[name]
+    if "receipt" not in entry:
+        raise ValueError("reconcile the original dispatch before following up")
     receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
     parents = [entry["receipt"]["dispatchId"], *entry.get("followups", {})]
     if receipt["workspace"] != entry["receipt"]["workspace"] or receipt.get("followUpOf") not in parents:
@@ -196,11 +198,22 @@ def follow(name, dispatch):
 
 def report(name, verdict, commit):
     entry = stages[name]
+    if "receipt" not in entry:
+        raise ValueError("reconcile the original dispatch before reporting")
     if not Path(entry["report"]).read_text().strip() or not verdict.strip():
         raise ValueError("expected a report and verdict")
     entry["verdict"] = verdict
     entry["tested"] = git("rev-parse", "--verify", "--end-of-options", commit + "^{commit}")
     write_json("stages.json", stages)
+
+
+def check_release(receipt, followups):
+    # Orca transfers the terminal to a follow-up and omits terminalState on its predecessor.
+    successor = receipt.get("handedOnTo")
+    if successor and successor not in followups:
+        raise ValueError(f"unregistered follow-up {successor}")
+    if receipt["stage"] != "settled" or (not successor and receipt.get("terminalState") != "released"):
+        raise ValueError(f"worker {receipt['dispatchId']} still active or retained")
 
 
 def check_sessions(name):
@@ -209,10 +222,10 @@ def check_sessions(name):
             continue
         if "receipt" not in entry:
             raise ValueError(f"reconcile interrupted launch {key}")
-        for dispatch in [entry["receipt"]["dispatchId"], *entry.get("followups", {})]:
+        followups = entry.get("followups", {})
+        for dispatch in [entry["receipt"]["dispatchId"], *followups]:
             receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
-            if receipt["stage"] != "settled" or receipt["terminalState"] != "released":
-                raise ValueError(f"worker {dispatch} still active or retained")
+            check_release(receipt, followups)
 
 
 def register(name, ref, dispatch=None, announce=True):
@@ -287,7 +300,7 @@ def check_owner(path, entry):
     return current
 
 
-def check_tree(path, entry):
+def check_tree(name, path, entry):
     current = check_owner(path, entry)
     if current["commit"] != entry["commit"]:
         if not entry["dispatch"] or current["branch"] == "HEAD":
@@ -295,7 +308,7 @@ def check_tree(path, entry):
         if git("rev-parse", "@{upstream}", cwd=path) != current["commit"]:
             raise ValueError("commit has not been pushed")
     if entry["dispatch"]:
-        tree = workspace(entry["dispatch"], finished=True)
+        tree = workspace(entry["dispatch"], stages.get(name, {}).get("followups", {}))
         if tree["identity"]["key"] != entry["instance"] or tree["path"] != str(path):
             raise ValueError("worker instance changed")
     # Assume-unchanged and skip-worktree entries can hide edits from status.
@@ -326,7 +339,7 @@ def remove(name, entry):
     if name != "scratch":
         if "admin" not in entry:
             raise ValueError("incomplete checkout registration")
-        check_tree(path, entry)
+        check_tree(name, path, entry)
     disposable = []
     for relative, (inode, digest) in entry["files"].items():
         file = child(path, relative)

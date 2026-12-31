@@ -413,7 +413,10 @@ else:
     result = {"stage": "settled", "terminalState": state, "workspace": "shared",
               "dispatchId": "d", "taskId": "task", "runId": "r"}
     if "next" in args:
-        result.update(dispatchId="next", followUpOf="d", terminalState="retained")
+        result.update(dispatchId="next", followUpOf="d")
+    elif (root / "handoff").exists():
+        result.pop("terminalState")
+        result["handedOnTo"] = "next"
 print(json.dumps({"ok": True, "result": result}))
 ''')
         cli.chmod(0o755)
@@ -451,13 +454,16 @@ print(json.dumps({"ok": True, "result": result}))
     def test_followup_retains_scratch_and_unknown_model(self):
         (self.top / "unknown").touch()
         self.invoke(self.run_dir, "launch", "plan", "plan", "codex", "current", self.brief)
-        (self.top / "released").touch()
+        (self.top / "handoff").touch()
+        self.invoke(self.run_dir, "finish", code=1)
         self.invoke(self.run_dir, "follow", "plan", "next")
         self.assertIn("next", self.invoke(self.run_dir, "finish", code=1))
         state = json.loads((self.run_dir / "stages.json").read_text())["plan"]
         self.assertFalse(state["observed"])
         self.assertEqual(state["receipt"]["dispatchId"], "d")
         self.assertTrue((self.run_dir / "scratch").exists())
+        (self.top / "released").touch()
+        self.invoke(self.run_dir, "finish")
 
     def test_interrupted_launch_reconciles_without_repeating(self):
         (self.top / "interrupted").touch()
@@ -474,6 +480,8 @@ print(json.dumps({"ok": True, "result": result}))
     def test_approved_revision_required(self):
         page = self.top / "page.md"
         page.write_text("Approved: no\n")
+        self.invoke(self.run_dir, "approve", page, code=1)
+        page.write_text("Approved: no\nApproved: 2026-12-31\n")
         self.invoke(self.run_dir, "approve", page, code=1)
         page.write_text("Approved: 2026-12-31\n")
         self.invoke(self.run_dir, "approve", page)
@@ -506,6 +514,8 @@ print(json.dumps({"ok": True, "result": result}))
         (self.top / "interrupted").touch()
         self.invoke(self.run_dir, "launch", "plan", "plan", "codex", "current", self.brief, code=1)
         self.invoke(self.run_dir, "nonstart", "plan", "Orca confirmed no task or workspace was allocated")
+        (self.run_dir / "proof/plan.md").write_text("outdated")
+        self.invoke(self.run_dir, "report", "plan", "passed", "HEAD", code=1)
         self.invoke(self.run_dir, "finish")
         self.assertFalse((self.run_dir / "scratch").exists())
 
