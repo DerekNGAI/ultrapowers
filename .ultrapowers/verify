@@ -39,6 +39,8 @@ for group in $groups; do
   run "$group" python3 tests/test_guard.py "$group" &
   checks+=("$!")
 done
+run choices python3 tests/test_choices.py &
+checks+=("$!")
 run plugin claude plugin validate . &
 checks+=("$!")
 failed=0

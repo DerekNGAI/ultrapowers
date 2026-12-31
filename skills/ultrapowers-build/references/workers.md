@@ -1,15 +1,24 @@
 # Workers
 
-You coordinate and the workers write the code. Run `orca skills get orchestration` for exact syntax, or `orca-ide` where there is no `orca`. `ORCA` below is the one that answered.
+Only the original chat coordinates. Read `orca skills get orchestration`, or use `orca-ide`. Follow [Run cleanup](cleanup.md) from the first resource. RUN means the absolute path to the installed [helper](../scripts/run), `<run>` the result of `RUN start` in the target repository. Keep that path with the task.
 
 ## Start
 
-1. Follow [Run cleanup](cleanup.md) before starting workers. Note each checkout's path, branch and status. Use the run's scratch folder for briefs.
-2. Fill in the brief below, one file per piece. The worker sees nothing else, so give paths, not "as discussed".
-3. Start it in a new worktree, with the builder from the page: `ORCA orchestration worker-start --spec-file <brief> --worktree new-child --name <piece> --agent <agent>`. It runs on the model that agent is set to. Add `--model <id>` and `--effort <level>` only when the user named them. From the second piece on, add `--base-branch <the last piece's branch>`. When the piece belongs to another repository than this chat's, add `--repo <selector>` (`ORCA repo list --json`). If Orca doesn't know that repository, ask the user to add it.
-4. Check the repository, starting commit and agent in the receipt. Register the new worktree immediately as described in [Run cleanup](cleanup.md). Then end your turn. Orca wakes you.
+1. Choose the [route](routing.md). Use the [planner](../../ultrapowers-plan/SKILL.md#planner-brief), [builder](#brief), [reviewer](../../ultrapowers-review/SKILL.md#7-open-the-proof-first) or [tester](../../ultrapowers-review/references/test.md) brief. Give each stage a unique name like `review-1`. Save `<run>/proof/<name>.brief` and require `worker_done --report-path <run>/proof/<name>.md`. Include absolute paths, scope limits, settled decisions and pinned inputs. Exclude chat history and unrelated reports. Workers never start workers.
+2. Supply an optional JSON file. `page` and `request` each have the same form as personal settings. Copy only explicit choices from the approved page and current request. Include `builder` with the actual builder agent ID for testing your work. Include `approval` with the absolute approved page path for a planned build, even in a later run. Example:
 
-Answer a worker's question from the page or the map. Ask the user only what those don't settle.
+```json
+{"approval":"/path/to/page.md","page":{"build":{"agent":"codex"}},"request":{"review":{"agent":"claude"}},"builder":"codex"}
+```
+
+3. Use `RUN <run> preview <name> <role> <coordinator-agent> <ref> <brief> [options.json]`. Show the resolved choices before launching. Use `current` for read-only planning or inspecting a local diff in this chat's workspace. Use an exact commit for a new isolated checkout for Build, concurrent review or testing. Stack the next piece on the accepted previous commit. Keep local-only changes at the requested destination, checking for conflicts before applying a worker patch. Preserve the worker copy until transfer is verified.
+4. Run the same command with `launch` in place of `preview`. This starts a fresh local Orca session, records the receipt and registers isolated checkouts. Compare requested and observed settings, workspace and commit. Report an absent provider model as unconfirmed. On an unavailable choice or mismatch, pause the affected stage and show options. Never silently switch agents. On success let Orca wake you.
+
+## Approvals and recovery
+
+- Relay open decisions here. On explicit approval, compare with the draft shown, date the page and run `RUN <run> approve <page>`. The helper checks its contents before a planned Build. For a previously dated page without a saved revision, verify the original approval against the page before recording it. A changed plan needs renewed approval. Keep impact-list approvals and publication limits in the brief.
+- On interruption inspect `<run>/stages.json`. Run `RUN <run> resume <name>` to refresh the original dispatch. When the receipt is missing, match Orca's task, spec and workspace first, then append the confirmed dispatch ID to that command. If uncertain, retain it and report what needs checking. Follow Orca's recovery instructions on a failed start. Never launch a duplicate or infer success from a settled task.
+- Read the report and check its inputs, evidence and blockers before advancing. Record `RUN <run> report <name> <verdict> <tested-commit>`. For drafts or local diffs use the starting commit and label the limits. Reuse matching results. Keep follow-up reports separate. For a fix, question or retest, message the original dispatch. Record each new follow-up immediately with `RUN <run> follow <name> <dispatch-id>`. Release all sessions after their last use.
 
 **Stuck at a prompt** (hooks, approval, trust): show the user the prompt and ask them to answer it in that terminal. Never turn off hooks or change sandbox or approval settings to get past it.
 
@@ -18,7 +27,7 @@ Answer a worker's question from the page or the map. Ask the user only what thos
 ```
 TASK        <the piece in one paragraph: what works when it's done>
 
-READ FIRST  <path to page.md>: approved behaviour. <path to map.md>: every place that touches this data.
+READ FIRST  <approved page and map or impact list if applicable>. <user scope and limits>.
             <path to ultrapowers-setup/references/protections.md>: where checks belong and how to report them.
 
 FILES       <what this piece owns>. If you need others, ask first.
@@ -36,8 +45,9 @@ HOW         This brief is your whole workflow. Do not load ultrapowers-plan, ult
                <proof folder>.
             4. Follow Protections. Make sure verify runs the check and update features.md. Ask the
                coordinator to handle any changes needed outside this worktree.
-            5. Commit (ultrapowers-commit-style), then run <path to prove> <proof folder>.
-               Fix what fails, commit, run it again.
+            5. If commits are allowed, commit (ultrapowers-commit-style), then run <path to prove>
+               <proof folder>. Fix failures and prove again. For uncommitted work run the checks
+               directly, save a patch including new files and describe the limits of the evidence.
 
 WORKTREE    The one Orca made for you, on branch <branch>. Edit nothing outside it except the proof
             folder.
@@ -52,7 +62,7 @@ DONE        `worker_done --report-path <proof folder>/<piece>.md` with: commit, 
 
 ## Accept
 
-Read the diff and the proof against the three lines yourself, and check that `<git common dir>/ultrapowers/passed/` has the commit's tree (`git rev-parse <commit>^{tree}`). Send gaps back to the same worker. Then step 6 of the skill, fixes included, and only then push and open the pull request.
+Check the result against the three lines. For committed changes verify that `<git common dir>/ultrapowers/passed/` has the commit's tree (`git rev-parse <commit>^{tree}`). Send gaps back to the same worker. Run step 6 for risky and big changes, then apply the Build gate. Honor local-only, no-commit and commit-only limits.
 
 ## Clean up
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Own temporary checkouts and probes for one run. See references/cleanup.md."""
+"""Launch stage workers and own their temporary checkouts for one run."""
+from datetime import date
 import fcntl
 import hashlib
 import json
@@ -54,13 +55,148 @@ def identity(path):
                 commit=git("rev-parse", "HEAD", cwd=path))
 
 
-def save():
+def write_json(name, data):
     temp = folder / "pending.json"
-    temp.write_text(json.dumps(records, indent=2))
-    temp.replace(folder / "run.json")
+    temp.write_text(json.dumps(data, indent=2))
+    temp.replace(folder / name)
 
 
-def register(name, ref, dispatch=None):
+def save():
+    write_json("run.json", records)
+
+
+def revision(page):
+    path = Path(page).resolve()
+    content = path.read_bytes()
+    dates = re.findall(r"^Approved: (.+)$", content.decode(), re.M)
+    if len(dates) != 1:
+        raise ValueError("expected one dated approval")
+    date.fromisoformat(dates[0])
+    return {"page": str(path), "sha256": hashlib.sha256(content).hexdigest()}
+
+
+def approval_path(page):
+    key = hashlib.sha256(os.fsencode(Path(page).resolve())).hexdigest()
+    return runs / ("approved-" + key + ".json")
+
+
+def approve(page):
+    approved = revision(page)
+    write_json(approval_path(page), approved)
+    write_json("approval.json", approved)
+
+
+def stage(name, role, coordinator, ref, brief, options=None):
+    sys.dont_write_bytecode = True
+    from choices import resolve
+
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or name in records or name in stages:
+        raise ValueError("use a fresh stage name or resume the recorded dispatch")
+    settings = json.loads(Path(options).read_text()) if options else {}
+    if not isinstance(settings, dict) or settings.keys() - {"page", "request", "builder", "approval"}:
+        raise ValueError("expected page, request, builder or approval")
+    approval = folder / "approval.json"
+    if "approval" in settings and not approval.exists():
+        approval = approval_path(settings["approval"])
+    if role == "build" and (approval.exists() or "approval" in settings):
+        approved = json.loads(approval.read_text())
+        if revision(settings.get("approval", approved["page"])) != approved:
+            raise ValueError("plan changed since approval")
+        settings["approval"] = approved
+    choice = resolve(role, coordinator, settings.get("page", {}), settings.get("request", {}),
+                     settings.get("builder"), orca)
+    shared = ref == "current"
+    commit = git("rev-parse", "--verify", "--end-of-options", ("HEAD" if shared else ref) + "^{commit}")
+    spec = Path(brief).resolve(strict=True)
+    if not spec.is_file() or not spec.read_text().strip():
+        raise ValueError("empty stage brief")
+    entry = dict(role=role, requested=choice, inputs=settings, commit=commit, brief=str(spec),
+                 report=str(folder / "proof" / (name + ".md")), shared=shared)
+    if action == "preview":
+        print(json.dumps(entry))
+        return
+
+    args = ["orchestration", "worker-start", "--spec-file", str(spec), "--agent", choice["agent"]]
+    for flag in ("model", "effort"):
+        if flag in choice:
+            args.extend(["--" + flag, choice[flag]])
+    if shared:
+        args.extend(["--worktree", "current"])
+    else:
+        args.extend(["--worktree", "new-child", "--name", folder.name + "-" + name,
+                     "--base-branch", commit, "--repo", "path:" + str(repo)])
+    # Persist intent before the external call. An interrupted start must be reconciled, never replayed.
+    stages[name] = entry
+    write_json("stages.json", stages)
+    capture(name, orca(*args))
+
+
+def capture(name, receipt):
+    entry = stages[name]
+    entry["receipt"] = receipt
+    write_json("stages.json", stages)
+    dispatch = receipt["dispatchId"]
+    if not entry["shared"] and name not in records:
+        register(name, entry["commit"], dispatch, announce=False)
+    detail = orca("orchestration", "worker-show", "--dispatch", dispatch, "--full")
+    observed = detail["projection"].get("provider") or {}
+    if observed or "observed" not in entry:
+        entry["observed"] = observed
+    write_json("stages.json", stages)
+    print(json.dumps(entry))
+    choice = entry["requested"]
+    if (receipt.get("agent", choice["agent"]) != choice["agent"] or
+            observed.get("id", choice["agent"]) != choice["agent"] or
+            (choice.get("model") and observed.get("model") and observed["model"] != choice["model"])):
+        raise ValueError("provider differs from requested worker, inspect the dispatch")
+
+
+def resume(name, dispatch=None):
+    entry = stages[name]
+    if "receipt" in entry:
+        original = entry["receipt"]["dispatchId"]
+        if dispatch and dispatch != original:
+            raise ValueError("cannot replace an existing dispatch")
+        dispatch = original
+    if not dispatch:
+        raise ValueError("confirm the original dispatch from Orca before resuming")
+    status = orca("orchestration", "worker-show", "--dispatch", dispatch)
+    entry["status"] = status
+    capture(name, entry.get("receipt", status))
+
+
+def follow(name, dispatch):
+    entry = stages[name]
+    receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
+    parents = [entry["receipt"]["dispatchId"], *entry.get("followups", {})]
+    if receipt["workspace"] != entry["receipt"]["workspace"] or receipt.get("followUpOf") not in parents:
+        raise ValueError("unrelated follow-up")
+    entry.setdefault("followups", {})[dispatch] = receipt
+    write_json("stages.json", stages)
+
+
+def report(name, verdict, commit):
+    entry = stages[name]
+    if not Path(entry["report"]).read_text().strip() or not verdict.strip():
+        raise ValueError("expected a report and verdict")
+    entry["verdict"] = verdict
+    entry["tested"] = git("rev-parse", "--verify", "--end-of-options", commit + "^{commit}")
+    write_json("stages.json", stages)
+
+
+def check_sessions(name):
+    for key, entry in stages.items():
+        if key != name and name != "scratch":
+            continue
+        if "receipt" not in entry:
+            raise ValueError(f"reconcile interrupted launch {key}")
+        for dispatch in [entry["receipt"]["dispatchId"], *entry.get("followups", {})]:
+            receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
+            if receipt["stage"] != "settled" or receipt["terminalState"] != "released":
+                raise ValueError(f"worker {dispatch} still active or retained")
+
+
+def register(name, ref, dispatch=None, announce=True):
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or name in records:
         raise ValueError("choose a new checkout name")
     commit = git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
@@ -84,7 +220,8 @@ def register(name, ref, dispatch=None):
     records[name] = dict(info, path=str(path), files={}, dispatch=dispatch,
                          instance=tree["identity"]["key"] if dispatch else None)
     save()
-    print(path)
+    if announce:
+        print(path)
 
 
 def child(root, relative):
@@ -205,6 +342,7 @@ def finish(*names):
         try:
             if name == "scratch" and any(not item.get("done") for key, item in records.items() if key != name):
                 raise ValueError("pending checkout")
+            check_sessions(name)
             remove(name, entry)
         except (OSError, ValueError, KeyError) as error:
             print(f"Kept {entry['path']}: {error}")
@@ -236,6 +374,10 @@ try:
         with (folder / "lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             records = json.loads((folder / "run.json").read_text())
-            {"add": register, "put": put, "finish": finish}[action](*args)
+            state = folder / "stages.json"
+            stages = json.loads(state.read_text()) if state.exists() else {}
+            {"add": register, "put": put, "finish": finish, "approve": approve,
+             "preview": stage, "launch": stage, "resume": resume,
+             "follow": follow, "report": report}[action](*args)
 except (OSError, ValueError, KeyError, TypeError) as error:
     sys.exit(f"run: {error}")

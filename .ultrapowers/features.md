@@ -9,6 +9,8 @@
 | `prove --check-setup` detects an existing or incomplete setup without granting a pass | `Prove` |
 | A failed rerun blocks a push until verification passes again | `Prove` |
 | Review cleanup removes its own probes, preserves evidence and retains uncertain work across retries | `Cleanup` in disposable Git repositories. Live Orca and routing decisions require a manual run. |
+| Stage preferences and model support are checked before launch | `choices` uses controlled Orca catalogs. |
+| Fresh sessions preserve approval revisions, receipts and active follow-ups across retries | `Stages` uses a local Orca stand-in. Check provider identity and the actual handoffs with live workers. |
 | Claude Code accepts the plugin | `plugin` |
 | Links between the README and the skills | `links` |
 | What agents do with the text of the skills | **not covered**: it takes paid model runs, so try it by hand before a merge |

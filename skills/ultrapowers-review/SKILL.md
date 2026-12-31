@@ -21,7 +21,7 @@ For every review, including a single comment, follow [Run cleanup](../ultrapower
 
 ## 7. Open the proof first
 
-**Coordinator.** Keep the integrated verdict inline for small low-risk Build unless a reviewer was requested. Use the checks required for that size. Handle a single comment inline. For standalone Review (including a colleague's PR) and each big or risky Build piece, start a fresh reviewer through [Workers](../ultrapowers-build/references/workers.md). Reuse that report at the Build gate only for matching inputs. Only the coordinator launches workers, records approval or publishes. Carry local-only and commit limits through every handoff and fix. Never push, post or merge local-only work.
+**Coordinator.** Keep the integrated verdict inline for small low-risk Build and single comments unless a reviewer was requested. Use the checks required for that size. For a standalone PR, page, branch or diff and each big or risky Build piece, start a fresh reviewer through [Workers](../ultrapowers-build/references/workers.md). Reuse that report at the Build gate only for matching inputs. Only the coordinator launches workers, records approval or publishes. Carry local-only and commit limits through every handoff and fix. Never push, post or merge local-only work.
 
 Pin the comparison before launch. For uncommitted work provide read-only access to the actual changes or a checked snapshot, including relevant untracked files. Preserve local edits and distinguish snapshot results from commit proof. Isolate concurrent checks.
 
