@@ -6,7 +6,7 @@ Version 3.2.0. A way to build software with AI agents where "done" means a comma
 
 | | What happens | What you do |
 | --- | --- | --- |
-| **Setup** `/ultrapowers-setup` | Prepares verification once. Running the same command again refreshes the assessment | Choose which suggested protections to add |
+| **Setup** `/ultrapowers-setup` | Prepares verification once. Running the same command again refreshes the assessment | Choose which suggested protections to add, and which agents to use |
 | **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
 | **Build** `/ultrapowers-build <change or page>` | Tests and verifies each piece, reviews the evidence and reports a verdict in the same run. Opens a PR by default | Try the first piece of a big change before continuing, or authorize continuation up front |
 | **Review** `/ultrapowers-review <page, PR or comment>` | Checks current evidence, fills gaps locally and reports findings. For a comment, reproduces the issue and drafts a reply | Request fixes, posting or merging separately |
@@ -80,7 +80,7 @@ Your original chat collects decisions, checks reports and handles publishing. Ea
 
 ## Stage settings
 
-Optionally save preferences in `~/.config/ultrapowers/agents.json`. For example:
+`/ultrapowers-setup` shows which agent does each stage and asks whether to change it. Run it again to change your choices. When Build runs Setup by itself, it skips this question. The choices apply to all your repositories and live in `~/.config/ultrapowers/agents.json`, which you can also edit by hand. An empty `{}` means you chose the defaults. For example:
 
 ```json
 {

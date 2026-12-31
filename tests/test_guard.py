@@ -558,6 +558,53 @@ print(json.dumps({"ok": True, "result": result}))
         result = self.invoke(self.run_dir, "launch", "unknown", *args)
         self.assertEqual(json.loads(result)["observed"], {})
 
+    def test_settings_are_checked_before_saving(self):
+        path = self.top / ".config/ultrapowers/agents.json"
+        new = self.top / "new.json"
+
+        def save(content, code=0):
+            new.write_text(content)
+            return self.invoke(self.run_dir, "settings", "codex", new, code=code)
+
+        shown = json.loads(self.invoke(self.run_dir, "settings", "codex"))
+        self.assertIsNone(shown["saved"])
+        self.assertEqual(shown["now"]["build"], {"agent": "codex"})
+        self.assertEqual(shown["now"]["test"], {"agent": "claude"})
+        self.assertFalse(path.exists(), "showing the settings must not create the file")
+
+        self.assertEqual(json.loads(save("{}"))["saved"], {})
+        good = {"review": {"agent": "claude", "model": "chosen", "effort": "high"}}
+        shown = json.loads(save(json.dumps(good)))
+        self.assertEqual((shown["saved"], shown["now"]["review"]), (good, good["review"]))
+        self.assertEqual(shown["now"]["plan"], {"agent": "codex"})
+        before = path.read_bytes()
+        for bad in ('{"review": {"agent": "missing"}}', '{"reviewer": {"agent": "claude"}}', '{"plan": {"model": "chosen"}}',
+                    '{"plan": {"agent": "claude", "model": "gone"}}', '{"plan": "claude"}', "[]", "null", "{"):
+            with self.subTest(bad=bad):
+                save(bad, code=1)
+                self.assertEqual(path.read_bytes(), before)
+        self.assertEqual([item.name for item in path.parent.iterdir()], ["agents.json"])
+
+    def test_settings_show_a_tester_that_would_pause(self):
+        new = self.top / "new.json"
+        new.write_text('{"test": {"agent": "codex"}}')
+        shown = json.loads(self.invoke(self.run_dir, "settings", "codex", new))
+        self.assertEqual(shown["saved"], {"test": {"agent": "codex"}})
+        self.assertIn("unavailable", shown["now"]["test"]["pauses"])
+
+    def test_settings_repair_a_broken_file_and_keep_a_symlink(self):
+        path = self.top / ".config/ultrapowers/agents.json"
+        path.parent.mkdir(parents=True)
+        real = self.top / "dotfiles.json"
+        real.write_text("{broken")
+        path.symlink_to(real)
+        self.invoke(self.run_dir, "settings", "codex", code=1)
+        new = self.top / "new.json"
+        new.write_text('{"build": {"agent": "claude"}}')
+        self.invoke(self.run_dir, "settings", "codex", new)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(json.loads(real.read_text()), {"build": {"agent": "claude"}})
+
 
 class Cleanup(Case):
     def workflow(self, *args, content=None, code=0):
