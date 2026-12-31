@@ -399,6 +399,8 @@ elif args[1] == "worker-start":
     result = {"runId": "r", "dispatchId": "d", "workspace": "shared", "agent": "codex"}
 elif "--full" in args:
     provider = None if (root / "unknown").exists() else {"id": "codex", "model": "chosen"}
+    if (root / "wrong").exists():
+        provider = {"id": "codex", "model": "other"}
     result = {"projection": {"provider": provider}}
 else:
     state = "released" if (root / "released").exists() else "retained"
@@ -429,6 +431,7 @@ print(json.dumps({"ok": True, "result": result}))
         calls = [json.loads(line) for line in (self.top / "calls").read_text().splitlines()]
         launch, = [call for call in calls if call[1] == "worker-start"]
         self.assertNotIn("--terminal", launch)
+        self.assertIn("--keep-open", launch)
         for flag, value in [("--agent", "codex"), ("--effort", "high"), ("--model", "chosen")]:
             self.assertEqual(launch[launch.index(flag) + 1], value)
         state = json.loads((self.run_dir / "stages.json").read_text())["read"]
@@ -476,6 +479,37 @@ print(json.dumps({"ok": True, "result": result}))
         self.invoke(*args, code=1)
         self.invoke(other_run, *args[1:], code=1)
         self.assertNotIn("worker-start", (self.top / "calls").read_text() if (self.top / "calls").exists() else "")
+
+    def test_changed_preview_needs_new_preview(self):
+        args = ("read", "review", "codex", "current", self.brief, self.options)
+        self.invoke(self.run_dir, "preview", *args)
+        self.options.write_text("{}")
+        self.invoke(self.run_dir, "launch", *args, code=1)
+        self.assertNotIn("worker-start", (self.top / "calls").read_text())
+        self.invoke(self.run_dir, "preview", *args)
+        self.invoke(self.run_dir, "launch", *args)
+
+    def test_model_mismatch_survives_missing_observation(self):
+        (self.top / "wrong").touch()
+        self.invoke(self.run_dir, "launch", "read", "review", "codex", "current", self.brief, self.options, code=1)
+        (self.top / "wrong").unlink()
+        (self.top / "unknown").touch()
+        self.invoke(self.run_dir, "resume", "read", code=1)
+
+    def test_confirmed_nonstart_can_finish(self):
+        (self.top / "interrupted").touch()
+        self.invoke(self.run_dir, "launch", "plan", "plan", "codex", "current", self.brief, code=1)
+        self.invoke(self.run_dir, "nonstart", "plan", "Orca confirmed no task or workspace was allocated")
+        self.invoke(self.run_dir, "finish")
+        self.assertFalse((self.run_dir / "scratch").exists())
+
+    def test_incomplete_registration_cannot_report_success(self):
+        self.invoke(self.run_dir, "launch", "read", "review", "codex", "HEAD", self.brief, code=1)
+        state = self.run_dir / "run.json"
+        records = json.loads(state.read_text())
+        records["read"] = {"path": str(self.repo), "dispatch": "d"}
+        state.write_text(json.dumps(records))
+        self.invoke(self.run_dir, "resume", "read", code=1)
 
 
 class Cleanup(Case):
