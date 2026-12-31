@@ -11,7 +11,7 @@ You show the user what was proven, what wasn't, and the few files worth their ow
 
 | You were given | Do |
 | --- | --- |
-| A `page.md` | Steps 7 to 9 for every pushed piece |
+| A `page.md` | Step 7 for each requested piece, including local branches |
 | A pull request, branch, or nothing (the current diff) | Start at step 7 regardless of size |
 | A review comment someone wrote | [Is this comment valid?](#is-this-comment-valid) |
 
@@ -21,15 +21,32 @@ For every review, including a single comment, follow [Run cleanup](../ultrapower
 
 ## 7. Open the proof first
 
-For Build's integrated review, inspect its current evidence and report the verdict. Use the checks required for that size. For a local diff include uncommitted changes in the review and label the limits of any commit-based proof.
+**Coordinator.** Keep the integrated verdict inline for small low-risk Build unless a reviewer was requested. Use the checks required for that size. Handle a single comment inline. For standalone Review (including a colleague's PR) and each big or risky Build piece, start a fresh reviewer through [Workers](../ultrapowers-build/references/workers.md). Reuse that report at the Build gate only for matching inputs. Only the coordinator launches workers, records approval or publishes. Carry local-only and commit limits through every handoff and fix. Never push, post or merge local-only work.
+
+Pin the comparison before launch. For uncommitted work provide read-only access to the actual changes or a checked snapshot, including relevant untracked files. Preserve local edits and distinguish snapshot results from commit proof. Isolate concurrent checks.
+
+```
+TASK   Review <piece and scope> at base <sha> and head <sha>, <checkout and local changes>.
+READ   <page or impact list, PR claims, map, proof paths>. Apply <Review path> step 7 and Gate
+       as reviewer. Confirm inputs, inspect proof, read the diff and affected code yourself.
+       Return gaps and leads to the coordinator. Use supplied tester results for the verdict.
+RULES  <scope limits>. Follow <cleanup path> in <run directory>. Start no helpers. Never edit
+       reviewed code, commit, push, post or merge. Ask the coordinator for missing inputs.
+DONE   worker_done --report-path <proof folder>/<report>.md with tested IDs, evidence, commands,
+       findings, gaps and verdict. Mark pending checks explicitly.
+```
+
+**Reviewer** (or coordinator inline). Your reading satisfies the code check for every agent. No native review command or second code review is required.
 
 **Before verification**, pin the base and head commit IDs. Take must work, proof and must fail from the page or PR description. Look up `git rev-parse <head>^{tree}` under `<git common dir>/ultrapowers/passed/` for the verification date and proof path. Inspect the evidence and record what's missing for this version, including the comparison and both checks.
 
-**Standalone review with missing verification**. Run the Build skill's `scripts/prove <proof folder>` in a clean worktree on the pinned head. On exit 3, follow [Setup](../ultrapowers-setup/SKILL.md) for missing parts off the reviewed branch, retry on the exact head and include Setup's results.
+**Standalone review with missing verification**. Run the Build skill's `scripts/prove <proof folder>` in a clean worktree on the pinned head. On exit 3, have the coordinator follow [Setup](../ultrapowers-setup/SKILL.md) for missing parts off the reviewed branch, retry on the exact head and include Setup's results.
 
-For standalone review, fill gaps recorded at entry even after a fresh verification pass. Run any missing comparison on base and head in separate worktrees and save both outcomes. Follow [Test it](references/test.md) for the code review and independent app test. Reuse completed checks for this version. Report unavailable checks and reasons. If the app can't run, say so at the top.
+For standalone review, fill gaps recorded at entry even after a fresh verification pass. Run any missing comparison on base and head in separate worktrees and save both outcomes. Reuse completed checks for this version. Send gaps and leads to the coordinator. Report unavailable checks and reasons. If the app can't run, say so at the top.
 
-Label results with both IDs. Recheck the PR before the verdict. If it moved, keep the old results under the tested IDs and repeat step 7 for the new pair before calling the verdict current.
+**Coordinator.** Inspect the report. Follow [Test it](references/test.md) for big or risky Build and for standalone Review missing independent app evidence. With complete app evidence, reproduce new leads locally. Return new results to the same reviewer for the verdict. Route confirmed Build failures to the builder on the owned branch, reprove and recheck affected evidence. Standalone Review ends with findings.
+
+Label results with both IDs. Recheck the source base and head and any local changes before delivering the verdict. If either revision or the local diff changed, keep the old results under the tested IDs and repeat step 7 for the new pair before calling the verdict current.
 
 Check each new or changed protection against the diff and [its required location and evidence](../ultrapowers-setup/references/protections.md). Report [protection changes](../ultrapowers-setup/references/protections.md#report-changes) with this proof per piece, then the findings:
 
