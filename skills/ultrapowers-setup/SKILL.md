@@ -7,6 +7,8 @@ metadata:
 
 # Setup
 
+Follow [Run cleanup](../ultrapowers-build/references/cleanup.md). Reuse the calling Build or Review run, or start one for standalone Setup or Refresh. Clean up finished Setup work on success, failure, pause or abort. On pause, keep what you need to resume. Retry pending cleanup in the same run and report what you removed or kept and why.
+
 Run [prove](../ultrapowers-build/scripts/prove) with `--check-setup` in the target checkout. This reads the same files as a real proof and never runs the app or grants a pass.
 
 | Result | Action |
