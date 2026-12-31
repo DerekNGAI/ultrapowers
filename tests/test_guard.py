@@ -393,6 +393,10 @@ if args[1] == "installed":
     result = {"agents": [{"id": "codex"}, {"id": "claude"}]}
 elif args[1] == "models":
     result = {"models": [{"id": "chosen", "efforts": [{"value": "high"}]}]}
+elif args[1] == "list":
+    result = {"worktrees": [{"id": "shared", "hostId": "local", "isMainWorktree": False,
+              "path": str(root / "child"), "identity": {"key": "owned"},
+              "orchestrationProvenance": {"taskId": "task"}}]}
 elif args[1] == "worker-start":
     if (root / "interrupted").exists():
         sys.exit("interrupted")
@@ -401,7 +405,9 @@ elif "--full" in args:
     provider = None if (root / "unknown").exists() else {"id": "codex", "model": "chosen"}
     if (root / "wrong").exists():
         provider = {"id": "codex", "model": "other"}
-    result = {"projection": {"provider": provider}}
+    if (root / "low").exists():
+        provider["effort"] = "low"
+    result = {"projection": None if (root / "no-projection").exists() else {"provider": provider}}
 else:
     state = "released" if (root / "released").exists() else "retained"
     result = {"stage": "settled", "terminalState": state, "workspace": "shared",
@@ -510,6 +516,37 @@ print(json.dumps({"ok": True, "result": result}))
         records["read"] = {"path": str(self.repo), "dispatch": "d"}
         state.write_text(json.dumps(records))
         self.invoke(self.run_dir, "resume", "read", code=1)
+
+    def test_resume_with_worker_commit_keeps_unpushed_work(self):
+        (self.top / "interrupted").touch()
+        self.invoke(self.run_dir, "launch", "build", "build", "codex", "HEAD", self.brief, code=1)
+        self.sh("git worktree add -b worker ../child HEAD")
+        self.sh("git commit --allow-empty -qm worker", self.top / "child")
+        self.invoke(self.run_dir, "resume", "build", "d")
+        (self.top / "released").touch()
+        self.invoke(self.run_dir, "finish", code=1)
+        self.assertTrue((self.top / "child").exists())
+        entry = json.loads((self.run_dir / "run.json").read_text())["build"]
+        self.assertEqual(entry["commit"], self.sh("git rev-parse HEAD"))
+
+    def test_selected_approval_and_windows_line_endings(self):
+        page = self.top / "page.md"
+        page.write_bytes(b"Approved: 2026-12-31\r\n")
+        self.invoke(self.run_dir, "approve", page)
+        other = self.top / "other.md"
+        other.write_text("Approved: 2026-12-30\n")
+        self.invoke(self.invoke("start"), "approve", other)
+        self.options.write_text(json.dumps({"approval": str(other)}))
+        result = self.invoke(self.run_dir, "preview", "piece", "build", "codex", "HEAD", self.brief, self.options)
+        self.assertEqual(json.loads(result)["inputs"]["approval"]["page"], str(other))
+
+    def test_effort_mismatch_and_missing_provider(self):
+        args = ("review", "codex", "current", self.brief, self.options)
+        (self.top / "low").touch()
+        self.invoke(self.run_dir, "launch", "wrong", *args, code=1)
+        (self.top / "no-projection").touch()
+        result = self.invoke(self.run_dir, "launch", "unknown", *args)
+        self.assertEqual(json.loads(result)["observed"], {})
 
 
 class Cleanup(Case):

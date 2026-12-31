@@ -68,7 +68,7 @@ def save():
 def revision(page):
     path = Path(page).resolve()
     content = path.read_bytes()
-    dates = re.findall(r"^Approved: (.+)$", content.decode(), re.M)
+    dates = re.findall(r"^Approved: (\d{4}-\d{2}-\d{2})\r?$", content.decode(), re.M)
     if len(dates) != 1:
         raise ValueError("expected one dated approval")
     date.fromisoformat(dates[0])
@@ -96,7 +96,7 @@ def stage(name, role, coordinator, ref, brief, options=None):
     if not isinstance(settings, dict) or settings.keys() - {"page", "request", "builder", "approval"}:
         raise ValueError("expected page, request, builder or approval")
     approval = folder / "approval.json"
-    if "approval" in settings and not approval.exists():
+    if "approval" in settings:
         approval = approval_path(settings["approval"])
     if role == "build" and (approval.exists() or "approval" in settings):
         approved = json.loads(approval.read_text())
@@ -147,15 +147,16 @@ def capture(name, receipt):
         if records[name].get("dispatch") != dispatch or "admin" not in records[name]:
             raise ValueError("incomplete registration, inspect the checkout and original receipt")
     detail = orca("orchestration", "worker-show", "--dispatch", dispatch, "--full")
-    observed = detail["projection"].get("provider") or {}
-    entry["observed"] = observed or entry.get("observed", {})
+    provider = (detail.get("projection") or {}).get("provider") or {}
+    observed = entry.setdefault("observed", {})
+    observed.update({key: value for key, value in provider.items() if value is not None})
     write_json("stages.json", stages)
     print(json.dumps(entry))
     choice = entry["requested"]
-    observed = entry["observed"]
     if (receipt.get("agent", choice["agent"]) != choice["agent"] or
             observed.get("id", choice["agent"]) != choice["agent"] or
-            (choice.get("model") and observed.get("model") and observed["model"] != choice["model"])):
+            any(key in choice and observed.get(key, choice[key]) != choice[key]
+                for key in ("model", "effort"))):
         raise ValueError("provider differs from requested worker, inspect the dispatch")
 
 
@@ -231,7 +232,11 @@ def register(name, ref, dispatch=None, announce=True):
         git("worktree", "add", "--detach", str(path), commit)
     info = identity(path)
     if info["commit"] != commit:
-        raise ValueError(f"unexpected commit at {path}")
+        if not dispatch or stages.get(name, {}).get("role") != "build" or info["branch"] == "HEAD":
+            raise ValueError(f"unexpected commit at {path}")
+        # A builder may have committed before the coordinator recovered the receipt.
+        git("merge-base", "--is-ancestor", commit, info["commit"], cwd=path)
+        info["commit"] = commit
     # A checkout recreated at the same path must not inherit this run's ownership.
     with (Path(info["admin"]) / "ultrapowers-owner").open("x") as marker:
         marker.write(str(folder))

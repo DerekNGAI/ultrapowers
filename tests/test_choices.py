@@ -20,7 +20,7 @@ class Choices(unittest.TestCase):
         if args == ('agent', 'installed'):
             return {'agents': [{'id': agent} for agent in self.installed]}
         self.assertEqual(args, ('agent', 'models', '--agent', 'claude'))
-        return {'models': [{'id': 'one', 'efforts': [{'value': 'high'}]}, {'id': 'two'}]}
+        return {'models': [{'id': 'one', 'efforts': [{'value': 'high'}]}, {'id': 'two', 'efforts': None}]}
 
     def test_defaults(self):
         for role in ('plan', 'build', 'review'):

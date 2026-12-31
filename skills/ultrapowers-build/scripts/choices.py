@@ -55,7 +55,7 @@ def resolve(role, coordinator, page, request, builder, orca):
     if model not in models:
         raise ValueError(f'{agent}: unknown model {model}, choose from {list(models)}')
     if 'effort' in choice:
-        efforts = [item['value'] for item in models[model].get('efforts', [])]
+        efforts = [item['value'] for item in models[model].get('efforts') or []]
         if choice['effort'] not in efforts:
             raise ValueError(f"{model}: unsupported effort {choice['effort']}, choose from {efforts} or omit effort")
     return choice
