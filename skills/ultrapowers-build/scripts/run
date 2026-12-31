@@ -111,12 +111,17 @@ def stage(name, role, coordinator, ref, brief, options=None):
     if not spec.is_file() or not spec.read_text().strip():
         raise ValueError("empty stage brief")
     entry = dict(role=role, requested=choice, inputs=settings, commit=commit, brief=str(spec),
+                 brief_hash=hashlib.sha256(spec.read_bytes()).hexdigest(),
                  report=str(folder / "proof" / (name + ".md")), shared=shared)
+    preview = folder / ("preview-" + name + ".json")
     if action == "preview":
+        write_json(preview, entry)
         print(json.dumps(entry))
         return
+    if preview.exists() and json.loads(preview.read_text()) != entry:
+        raise ValueError("stage inputs changed, preview again before launching")
 
-    args = ["orchestration", "worker-start", "--spec-file", str(spec), "--agent", choice["agent"]]
+    args = ["orchestration", "worker-start", "--keep-open", "--spec-file", str(spec), "--agent", choice["agent"]]
     for flag in ("model", "effort"):
         if flag in choice:
             args.extend(["--" + flag, choice[flag]])
@@ -136,23 +141,36 @@ def capture(name, receipt):
     entry["receipt"] = receipt
     write_json("stages.json", stages)
     dispatch = receipt["dispatchId"]
-    if not entry["shared"] and name not in records:
-        register(name, entry["commit"], dispatch, announce=False)
+    if not entry["shared"]:
+        if name not in records:
+            register(name, entry["commit"], dispatch, announce=False)
+        if records[name].get("dispatch") != dispatch or "admin" not in records[name]:
+            raise ValueError("incomplete registration, inspect the checkout and original receipt")
     detail = orca("orchestration", "worker-show", "--dispatch", dispatch, "--full")
     observed = detail["projection"].get("provider") or {}
-    if observed or "observed" not in entry:
-        entry["observed"] = observed
+    entry["observed"] = observed or entry.get("observed", {})
     write_json("stages.json", stages)
     print(json.dumps(entry))
     choice = entry["requested"]
+    observed = entry["observed"]
     if (receipt.get("agent", choice["agent"]) != choice["agent"] or
             observed.get("id", choice["agent"]) != choice["agent"] or
             (choice.get("model") and observed.get("model") and observed["model"] != choice["model"])):
         raise ValueError("provider differs from requested worker, inspect the dispatch")
 
 
+def nonstart(name, reason):
+    entry = stages[name]
+    if "receipt" in entry or name in records or not reason.strip():
+        raise ValueError("expected a confirmed non-start without a dispatch or checkout")
+    entry["nonstart"] = reason
+    write_json("stages.json", stages)
+
+
 def resume(name, dispatch=None):
     entry = stages[name]
+    if "nonstart" in entry:
+        raise ValueError(entry["nonstart"])
     if "receipt" in entry:
         original = entry["receipt"]["dispatchId"]
         if dispatch and dispatch != original:
@@ -186,7 +204,7 @@ def report(name, verdict, commit):
 
 def check_sessions(name):
     for key, entry in stages.items():
-        if key != name and name != "scratch":
+        if "nonstart" in entry or (key != name and name != "scratch"):
             continue
         if "receipt" not in entry:
             raise ValueError(f"reconcile interrupted launch {key}")
@@ -378,6 +396,6 @@ try:
             stages = json.loads(state.read_text()) if state.exists() else {}
             {"add": register, "put": put, "finish": finish, "approve": approve,
              "preview": stage, "launch": stage, "resume": resume,
-             "follow": follow, "report": report}[action](*args)
+             "nonstart": nonstart, "follow": follow, "report": report}[action](*args)
 except (OSError, ValueError, KeyError, TypeError) as error:
     sys.exit(f"run: {error}")
