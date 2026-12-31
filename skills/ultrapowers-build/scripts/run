@@ -160,6 +160,15 @@ def capture(name, receipt):
         raise ValueError("provider differs from requested worker, inspect the dispatch")
 
 
+def settings(coordinator, new=None):
+    sys.dont_write_bytecode = True
+    import choices
+
+    if new:
+        choices.save(json.loads(Path(new).read_text()), orca)
+    print(json.dumps(choices.show(coordinator, orca)))
+
+
 def nonstart(name, reason):
     entry = stages[name]
     if "receipt" in entry or name in records or not reason.strip():
@@ -414,6 +423,6 @@ try:
             stages = json.loads(state.read_text()) if state.exists() else {}
             {"add": register, "put": put, "finish": finish, "approve": approve,
              "preview": stage, "launch": stage, "resume": resume,
-             "nonstart": nonstart, "follow": follow, "report": report}[action](*args)
+             "nonstart": nonstart, "follow": follow, "report": report, "settings": settings}[action](*args)
 except (OSError, ValueError, KeyError, TypeError) as error:
     sys.exit(f"run: {error}")

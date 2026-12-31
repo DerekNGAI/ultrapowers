@@ -1,6 +1,6 @@
 ---
 name: ultrapowers-setup
-description: Set up repository verification before the first Build. Use /ultrapowers-setup again to reassess coverage, recurring mistakes and existing protections. Detect which operation is needed automatically.
+description: Set up repository verification before the first Build, and choose which agents plan, build, review and test. Use /ultrapowers-setup again to reassess coverage, recurring mistakes and existing protections, or to change those agents. Detect which operation is needed automatically.
 metadata:
   version: "3.2.0"
 ---
@@ -42,3 +42,24 @@ Propose changes to existing protections before applying them. Apply only the use
 Run [prove](../ultrapowers-build/scripts/prove) on the clean commit. Fix setup errors and retry. Surface an existing app failure with its command and log. A working setup can expose a broken app. Never grant a pass by weakening checks.
 
 Report **Setup** or **Refresh**, the verifier location, whether it is shared or local, its size, what ran, the proof and remaining gaps. On refresh start with what changed since the previous run. Include [protection changes](references/protections.md#report-changes) and list up to five suggestions separately with links to the mistakes and the proposed files. Ask which suggestions to apply only if there are any. Optional suggestions never hold up the original task.
+
+## 5. Choose the agents
+
+Skip this when Build or Review called Setup. RUN and `<run>` are the [run helper](../ultrapowers-build/scripts/run) and this run's directory. Use `RUN <run> settings <coordinator-agent>`, with this chat's agent ID from `orca agent installed --json`. It changes nothing. `saved` holds the user's choices and `now` what each role would start from this chat. If Orca is missing, say these settings need it and finish.
+
+| `saved` | Action |
+| --- | --- |
+| `null` | Show `now`. Ask whether to keep these defaults or choose agents. |
+| Present, on **Set up** | Show `now` in one line without a question. |
+| Present, on **Refresh** | Show `now`. Ask whether to keep or change it. |
+| Unreadable file (the command fails and names it) | Show the error. Ask before replacing the file. |
+
+Say that the choices apply to all the user's repositories. Offer only installed agents, and models and efforts from `orca agent models --agent <id> --json`. Recommend leaving `test` out, because a fixed tester pauses the run when it is also the builder or the current chat's agent. Point out any role that `now` says `pauses`.
+
+After the answer, pass the whole new file, including saved roles the user kept, and leave out every role that should follow the defaults:
+
+```sh
+RUN <run> settings <coordinator-agent> /dev/stdin <<< '{"build": {"agent": "codex"}}'
+```
+
+Save `{}` when the user chooses the defaults, so other repositories don't ask again. If the user keeps existing choices or doesn't answer, save nothing. The command checks every choice before writing. On an error the old file is unchanged: show the reason and the valid options. Report the saved choices from its output.

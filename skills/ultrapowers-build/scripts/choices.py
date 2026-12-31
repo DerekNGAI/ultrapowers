@@ -5,18 +5,50 @@ from pathlib import Path
 
 ROLES = ('plan', 'build', 'review', 'test')
 TESTERS = ('antigravity', 'claude', 'grok', 'codex')
+SAVED = Path.home() / '.config/ultrapowers/agents.json'
 
 
-def resolve(role, coordinator, page, request, builder, orca):
+def load():
+    try:
+        return json.loads(SAVED.read_text())
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        raise ValueError(f'{SAVED}: {error}') from error
+
+
+def save(new, orca):
+    if not isinstance(new, dict):
+        raise ValueError(f'expected settings by role {ROLES}')
+    for role, options in new.items():
+        if not isinstance(options, dict) or 'agent' not in options:
+            raise ValueError(f'{role}: name an agent, since a model only fits its own agent')
+        # The coordinator changes from chat to chat, so check a saved tester against a different one.
+        other = next(agent for agent in TESTERS if agent != options['agent'])
+        resolve(role, other, {}, {}, None, orca, new)
+    target = SAVED.resolve()  # keep a symlink into someone's dotfiles
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_name(target.name + '.pending')
+    temp.write_text(json.dumps(new, indent=2) + '\n')
+    temp.replace(target)
+
+
+def show(coordinator, orca):
+    """Say what each role would start from this chat, or why it would pause."""
+    now = {}
+    for role in ROLES:
+        try:
+            now[role] = resolve(role, coordinator, {}, {}, now.get('build', {}).get('agent'), orca)
+        except ValueError as error:
+            now[role] = {'pauses': str(error)}
+    return {'file': str(SAVED), 'saved': load() if SAVED.exists() else None, 'now': now}
+
+
+def resolve(role, coordinator, page, request, builder, orca, personal=None):
     if role not in ROLES:
         raise ValueError(f'Choose a role from {ROLES}')
-    path = Path.home() / '.config/ultrapowers/agents.json'
-    try:
-        personal = json.loads(path.read_text())
-    except FileNotFoundError:
-        personal = {}
-    except (OSError, ValueError) as error:
-        raise ValueError(f'{path}: {error}') from error
+    if personal is None:
+        personal = load()
 
     installed = [item['id'] for item in orca('agent', 'installed')['agents']]
     available = installed
@@ -28,7 +60,7 @@ def resolve(role, coordinator, page, request, builder, orca):
             raise ValueError(f'Install an independent tester from {TESTERS} excluding {coordinator} and {builder}')
 
     choice = {'agent': available[0] if role == 'test' else coordinator}
-    for source, settings in ((path, personal), ('page', page), ('request', request)):
+    for source, settings in ((SAVED, personal), ('page', page), ('request', request)):
         if not isinstance(settings, dict) or settings.keys() - set(ROLES):
             raise ValueError(f'{source}: expected settings by role {ROLES}')
         options = settings.get(role, {})
