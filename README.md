@@ -8,10 +8,10 @@ Version 3.2.0. A way to build software with AI agents where "done" means a comma
 | --- | --- | --- |
 | **Setup** `/ultrapowers-setup` | Prepares verification once. Running the same command again refreshes the assessment | Choose which suggested protections to add |
 | **Plan** `/ultrapowers-plan <idea>` | Maps how it works today, puts a name on every decision, shows a mock-up, writes one page | Answer the decisions that are yours, then approve the page |
-| **Build** `/ultrapowers-build <page>` | Builds one small piece at a time: a failing test, the code, a run of the real app. Then one agent reads the change, and another vendor's agent tests it in the running app | Look at the first working piece before the rest gets built |
-| **Review** `/ultrapowers-review <page, PR or comment>` | Shows the proof first and the code second. Turns every late catch into a check | Read the proof, read the risky code, merge |
+| **Build** `/ultrapowers-build <change or page>` | Tests and verifies each piece, reviews the evidence and reports a verdict in the same run. Opens a PR by default | Try the first piece of a big change before continuing, or authorize continuation up front |
+| **Review** `/ultrapowers-review <page, PR or comment>` | Checks current evidence, fills gaps locally and reports findings. For a comment, reproduces the issue and drafts a reply | Request fixes, posting or merging separately |
 
-Small tasks skip the plan: ask for the change, and Build does it and proves it. Anything that touches login, money or stored data gets a list of what else it touches first.
+Describe the job directly. The agent explains its [workflow choice](skills/ultrapowers-build/references/routing.md). Questions get answers, planning requests stop at the plan, and small fixes go straight to Build. You can limit work to local changes or a commit. Each run [cleans up](skills/ultrapowers-build/references/cleanup.md) its disposable resources and reports what it kept and why.
 
 ## Setup and refresh
 
@@ -25,7 +25,7 @@ Setup, Build and Review report [protection changes](skills/ultrapowers-setup/ref
 
 ## `verify` and the guard
 
-`prove` checks for a nonblank local record in the shared Git directory (`ultrapowers/look-back.md`), runs `verify` on a clean commit and records the pass. One line at the start of every session tells the agent to load Build before it edits code. The guard is a hook that runs before every shell command an agent makes. It blocks:
+`prove` checks for a nonblank local record in the shared Git directory (`ultrapowers/look-back.md`), runs `verify` on a clean commit and records the pass. The guard is a hook that runs before every shell command an agent makes. It blocks:
 
 - a push until `verify` passes in repositories that have it. Starting a rerun revokes the earlier pass for that Git tree
 - a force-push to `main` or `master`, deleting them, or `git push` with `--mirror` or `--prune`, everywhere
@@ -64,11 +64,11 @@ It only affects agents. Pushes you make in your own terminal go through. It catc
 | 8. Merge one piece at a time | none |
 | 9. Turn every late catch into a check | none |
 
-A small task runs 5, 7, 8 and 9. A small but risky one runs 1 and 5 to 9. A big one runs all nine.
+Build includes step 7 for every size. Step 8 needs merge instructions. Step 9 applies when fixing a late catch.
 
 ## Who checks the work
 
-The agent you talk to builds. Risky and big changes, and pull requests without proof, then get two checks, because each finds what the other misses:
+The agent you talk to builds. Risky and big changes, and standalone reviews with missing proof, then get two checks, because each finds what the other misses:
 
 | | You chat in Claude Code | In Antigravity | In Codex | In Grok |
 | --- | --- | --- | --- | --- |

@@ -9,19 +9,11 @@ metadata:
 
 Work is done when `verify` passed on that exact commit. `verify` is one command per repository that runs its tests and its real app. A guard blocks the push until then.
 
-If you are an Orca worker with a brief, follow the brief, not this skill. If the user names another workflow, such as poteto-mode, use that one. While Setup prepares its own files, follow Setup directly to avoid recursion.
+Follow [request routing](references/routing.md) first. Workers follow their brief. For Build, use [Run cleanup](references/cleanup.md) from the first temporary resource through completion, pause, failure or cancellation.
 
 Files written like `tdd/SKILL.md` are in your agent's skills folder: `~/.claude/skills`, `~/.codex/skills`, `~/.grok/skills` or `~/.gemini/config/skills`. Your skill tool hides some of them, so read the file. If one is missing, say so in one line and carry on.
 
-## Size it first
-
-| Size | When | What to do |
-| --- | --- | --- |
-| **Small** | One sentence says what done looks like, nobody else has to decide anything, and it doesn't touch login, money or stored data | Build it yourself now: step 5, then the gate. If it changes a screen, show a mock-up first and wait |
-| **Small but risky** | Still one sentence, but it touches login, money or stored data | `ultrapowers-plan` step 1 first. Once the list is approved, steps 5 and 6, then the gate |
-| **Big** | It needs several pieces, or someone else has to decide something | Needs a page with a date after `Approved:`. No page: run `ultrapowers-plan`. Then steps 4 to 6 and the gate |
-
-Say the size and why in one line. The user's word overrides it.
+## Check setup
 
 **Before the first edit or worker dispatch in each target repository**, run [prove](scripts/prove) with `--check-setup`. Exit 0 means continue immediately. On exit 3, complete [ultrapowers-setup](../ultrapowers-setup/SKILL.md), repeat the check and resume this task. Resolve any other error first. Setup is mandatory for every size. Refresh happens only when the user invokes Setup.
 
@@ -29,7 +21,7 @@ Say the size and why in one line. The user's word overrides it.
 
 - Each piece works on its own from screen to database and fits one pull request. Past about 400 changed lines, cut it again.
 - Leave out every piece that waits for an open decision, and say which ones.
-- Build in the page's order, each piece on top of the last. Two pieces may run at the same time only when they share no files.
+- Build in the page's order, each piece on top of the last. After the first-piece gate, or with advance authorization, pieces may run in parallel only when they share no files.
 - Give each piece a fresh Orca worker. [Workers](references/workers.md) has the brief, the start, and the clean-up.
 
 ## 5. Build one piece and run it
@@ -50,11 +42,13 @@ The proof folder is `plans/<name>/proof/<piece>/` beside the page. Without a pag
 
 Follow [test it](../ultrapowers-review/references/test.md). Every real failure becomes a failing test first, then a fix, then a commit and a new `prove`.
 
-## Gate: push and show
+## Gate: review the evidence and show the result
 
+- For every piece, including small and local work, apply [Review](../ultrapowers-review/SKILL.md) step 7 to the current result. Reuse matching proof and completed checks. Require step 6 only for big or risky builds. Apply Review’s blocker threshold. Report missing checks and resolve blockers before calling the piece done.
 - Commit, `prove` and push are three separate commands. The guard refuses them on one line, because it looks before the line runs.
-- Push your own branch and open a pull request. Put the three lines, what the two checks found, and what could still go wrong in its description. Never merge it or turn on auto-merge. A narrower request, such as "commit only", wins.
+- By default push your own branch and open a pull request. Respect local-only, commit-only and other limits throughout. Put the three lines, any check findings, and what could still go wrong in its description. Never merge it or turn on auto-merge.
 - If the guard blocks you, do what its message says. Never look for a way around it. When it says a command is the user's to run, give them the command.
-- **Big: stop after the first piece.** Post "Piece 1 works: ..." with before and after and how to try it, then end your turn. Build the rest after "looks right, continue".
 
-Report what works now, the proof folder, the pull request, [protection changes](../ultrapowers-setup/references/protections.md#report-changes), anything you could not check and the next command `/ultrapowers-review <page or pull request>`. Include Setup's findings if it ran.
+Report the verdict and supporting evidence now, with the tested commit, proof folder, PR if opened, [protection changes](../ultrapowers-setup/references/protections.md#report-changes), Setup findings, unchecked risks and cleanup results.
+
+**Big:** Show before and after and how to try the first piece. Pause for feedback before building the rest unless the user already authorized continuation.

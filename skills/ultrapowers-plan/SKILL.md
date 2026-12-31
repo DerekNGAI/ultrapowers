@@ -7,19 +7,9 @@ metadata:
 
 # Plan
 
-You turn an idea into **one page the user can approve**. You write no product code. `ultrapowers-build` comes next, then `ultrapowers-review`.
+Follow [request routing](../ultrapowers-build/references/routing.md). For a planning request, deliver the requested scope and stop, even after approval. For planning within Build, return to Build after the required approval. Write no product code here.
 
 Files written like `why/SKILL.md` are in your agent's skills folder: `~/.claude/skills`, `~/.codex/skills`, `~/.grok/skills` or `~/.gemini/config/skills`. Your skill tool hides some of them, so read the file. If one is missing, say so in one line and carry on.
-
-## Size it first
-
-| Size | When | What to do |
-| --- | --- | --- |
-| **Small** | One sentence says what done looks like, nobody else has to decide anything, and it doesn't touch login, money or stored data | No plan. Go straight to `ultrapowers-build` |
-| **Small but risky** | Still one sentence, but it touches login, money or stored data | Step 1 only. Post the list of what else it touches and [who will test it](../ultrapowers-review/references/test.md), then end your turn. Approving the list starts `ultrapowers-build` |
-| **Big** | It needs several pieces, or someone else has to decide something | All three steps |
-
-Say the size and why in one line. The user's word overrides it.
 
 ## 1. Map how it works today
 
@@ -27,7 +17,7 @@ Follow `blast-radius/SKILL.md` for the change the user describes. Use `why/SKILL
 
 - List every place that reads or writes the same data, each with its `file:line`: screens, jobs, reports, exports, emails, admin tools, other repositories.
 - A fact the plan leans on has to be run or cited. Otherwise mark it **not checked**.
-- Save the map as `map.md` beside the page. Builders read it instead of searching again.
+- For a full page, save the map as `map.md` beside the page. Builders read it instead of searching again.
 
 ## 2. Put a name on every decision
 
@@ -46,8 +36,8 @@ Load `grilling` and question the idea. Then walk through every way it can fail: 
 
 ## Gate
 
-Building starts when the page is approved. Post what the page says in a few lines, its path, and one question: "Reply `approve`, or tell me what to change." **End your turn.**
+Post what the page says in a few lines, its path, and one question: "Reply `approve`, or tell me what to change." **End your turn.**
 
-- On approval, write the date after `Approved:` and give the next command: `/ultrapowers-build <path to page.md>`, in a fresh session so this chat isn't paid for again.
-- A piece whose decision is still open stays out. The others can start.
+- On approval, date `Approved:`. For plan-only work, give the optional next command `/ultrapowers-build <path to page.md>`.
+- A piece whose decision is still open stays out. Build can proceed on the others when requested.
 - If anything on the page changes later, set `Approved:` back to `no`, say what changed, and ask again.

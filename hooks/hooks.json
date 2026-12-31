@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -q hook_event_name && echo 'ultrapowers: before the first edit of any request that changes code, however small, load the ultrapowers-build skill and follow it. A worker follows its brief instead.' || true",
+            "command": "grep -q hook_event_name && echo 'ultrapowers: workers follow their brief. Honor explicit workflows and scope. Otherwise follow ultrapowers-build/references/routing.md for each request. Answer questions, use ultrapowers-plan for planning and ultrapowers-review for reviews. For any code change, however small, load the ultrapowers-build skill before the first edit.' || true",
             "timeout": 5
           }
         ]
