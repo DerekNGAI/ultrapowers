@@ -71,6 +71,9 @@ def register(name, ref, dispatch=None):
             raise ValueError("checkout predates this run")
     else:
         path = folder / "trees" / name
+    records[name] = dict(path=str(path), dispatch=dispatch, commit=commit)
+    save()
+    if not dispatch:
         git("worktree", "add", "--detach", str(path), commit)
     info = identity(path)
     if info["commit"] != commit:
@@ -102,13 +105,14 @@ def put(name, relative):
     if name == "scratch" and target.parent != folder / "scratch":
         raise ValueError("use a flat scratch filename")
     data = sys.stdin.buffer.read()
-    files = [target]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as output:
+        output.write(data)
     if name != "scratch":
-        files.insert(0, child(folder / "proof" / name, relative))
-    for file in files:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        with file.open("xb") as output:
-            output.write(data)
+        copy = child(folder / "proof" / name, relative)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        with copy.open("xb") as proof:
+            proof.write(data)
     entry["files"][relative] = [target.stat().st_ino, hashlib.sha256(data).hexdigest()]
     save()
     print(target)
@@ -134,9 +138,15 @@ def check_tree(path, entry):
         tree = workspace(entry["dispatch"], finished=True)
         if tree["identity"]["key"] != entry["instance"] or tree["path"] != str(path):
             raise ValueError("worker instance changed")
-    tracked = git("status", "--porcelain", "-uno", "--ignore-submodules=none", cwd=path)
-    if tracked:
-        raise ValueError(tracked)
+    # Assume-unchanged and skip-worktree entries can hide edits from status.
+    for item in git("ls-files", "-v", "-z", cwd=path).split("\0"):
+        if item and not item.startswith("H "):
+            raise ValueError(f"cannot verify index entry {item}")
+    status = git("status", "--porcelain", "-z", "--untracked-files=all", "--ignored",
+                 "--ignore-submodules=none", cwd=path)
+    for item in status.split("\0"):
+        if item and (item[:3] not in ("?? ", "!! ") or item[3:] not in entry["files"]):
+            raise ValueError(item)
 
 
 def checkouts():
@@ -147,11 +157,17 @@ def checkouts():
 def remove(name, entry):
     path = Path(entry["path"])
     if not os.path.lexists(path):
+        if "admin" in entry and Path(entry["admin"]).exists():
+            location = (Path(entry["admin"]) / "gitdir").read_text().strip()
+            raise ValueError(f"missing or moved checkout, Git points to {location}")
         if str(path) in checkouts():
             raise ValueError("worktree registration remains")
         return
     if name != "scratch":
+        if "admin" not in entry:
+            raise ValueError("incomplete checkout registration")
         check_tree(path, entry)
+    disposable = []
     for relative, (inode, digest) in entry["files"].items():
         file = child(path, relative)
         if not file.exists():
@@ -159,6 +175,8 @@ def remove(name, entry):
         if (not file.is_file() or file.stat().st_ino != inode
                 or hashlib.sha256(file.read_bytes()).hexdigest() != digest):
             raise ValueError(f"edited file {file}")
+        disposable.append(file)
+    for file in disposable:
         file.unlink()
     if name == "scratch":
         path.rmdir()
@@ -180,11 +198,13 @@ def remove(name, entry):
 
 def finish(*names):
     failed = False
-    for name in names or records:
+    for name in sorted(names or records, key=lambda key: key == "scratch"):
         entry = records[name]
         if entry.get("done"):
             continue
         try:
+            if name == "scratch" and any(not item.get("done") for key, item in records.items() if key != name):
+                raise ValueError("pending checkout")
             remove(name, entry)
         except (OSError, ValueError, KeyError) as error:
             print(f"Kept {entry['path']}: {error}")
