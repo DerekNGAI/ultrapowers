@@ -21,11 +21,13 @@ For every review, including a single comment, follow [Run cleanup](../ultrapower
 
 ## 7. Open the proof first
 
+For Build's integrated review, inspect its current evidence and report the verdict. Use the checks required for that size. For a local diff include uncommitted changes in the review and label the limits of any commit-based proof.
+
 **Before verification**, pin the base and head commit IDs. Take must work, proof and must fail from the page or PR description. Look up `git rev-parse <head>^{tree}` under `<git common dir>/ultrapowers/passed/` for the verification date and proof path. Inspect the evidence and record what's missing for this version, including the comparison and both checks.
 
-**If proof was missing at entry**, run the Build skill's `scripts/prove <proof folder>` in a clean worktree on the pinned head. On exit 3, follow [Setup](../ultrapowers-setup/SKILL.md) for missing parts off the reviewed branch, retry on the exact head and include Setup's results.
+**Standalone review with missing verification**. Run the Build skill's `scripts/prove <proof folder>` in a clean worktree on the pinned head. On exit 3, follow [Setup](../ultrapowers-setup/SKILL.md) for missing parts off the reviewed branch, retry on the exact head and include Setup's results.
 
-When proof was missing at entry, run the same scenario on base and head in separate worktrees and save both outcomes even after a fresh verification pass. Follow [Test it](references/test.md) for the code review and independent app test. Reuse completed checks for this version. Report unavailable checks and reasons. If the app can't run, say so at the top.
+For standalone review, fill gaps recorded at entry even after a fresh verification pass. Run any missing comparison on base and head in separate worktrees and save both outcomes. Follow [Test it](references/test.md) for the code review and independent app test. Reuse completed checks for this version. Report unavailable checks and reasons. If the app can't run, say so at the top.
 
 Label results with both IDs. Recheck the PR before the verdict. If it moved, keep the old results under the tested IDs and repeat step 7 for the new pair before calling the verdict current.
 

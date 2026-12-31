@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Own temporary checkouts and probes for one run. See references/cleanup.md."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def call(*args, cwd=None):
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or result.stdout.strip() or args[0])
+    return result.stdout.rstrip("\n")
+
+
+def git(*args, cwd=None):
+    return call("git", *args, cwd=cwd)
+
+
+def orca(*args):
+    cli = shutil.which("orca") or "orca-ide"
+    response = json.loads(call(cli, *args, "--environment", "local", "--json"))
+    if not response["ok"]:
+        raise ValueError(response)
+    return response["result"]
+
+
+def workspace(dispatch, finished=False):
+    receipt = orca("orchestration", "worker-show", "--dispatch", dispatch)
+    if finished and (receipt["terminalState"] != "released" or receipt["stage"] != "settled"):
+        raise ValueError("worker still active or retained")
+    for tree in orca("worktree", "list", "--repo", "path:" + str(repo))["worktrees"]:
+        if tree["id"] != receipt["workspace"] or tree["isMainWorktree"]:
+            continue
+        origin = tree.get("orchestrationProvenance") or {}
+        if origin.get("taskId") == receipt["taskId"] and tree["hostId"] == "local":
+            return tree
+    raise ValueError("cannot confirm a new local Orca worktree for this task")
+
+
+def identity(path):
+    if path.resolve() != path or git("rev-parse", "--show-toplevel", cwd=path) != str(path):
+        raise ValueError("checkout path changed")
+    admin = Path(git("rev-parse", "--absolute-git-dir", cwd=path))
+    if admin.parent != common / "worktrees" or (admin / "locked").exists():
+        raise ValueError("wrong repository or locked worktree")
+    return dict(admin=str(admin), branch=git("rev-parse", "--symbolic-full-name", "HEAD", cwd=path),
+                commit=git("rev-parse", "HEAD", cwd=path))
+
+
+def save():
+    temp = folder / "pending.json"
+    temp.write_text(json.dumps(records, indent=2))
+    temp.replace(folder / "run.json")
+
+
+def register(name, ref, dispatch=None):
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or name in records:
+        raise ValueError("choose a new checkout name")
+    commit = git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
+    if dispatch:
+        tree = workspace(dispatch)
+        path = Path(tree["path"])
+        if str(path) in records["scratch"]["existing"]:
+            raise ValueError("checkout predates this run")
+    else:
+        path = folder / "trees" / name
+        git("worktree", "add", "--detach", str(path), commit)
+    info = identity(path)
+    if info["commit"] != commit:
+        raise ValueError(f"unexpected commit at {path}")
+    # A checkout recreated at the same path must not inherit this run's ownership.
+    with (Path(info["admin"]) / "ultrapowers-owner").open("x") as marker:
+        marker.write(str(folder))
+    records[name] = dict(info, path=str(path), files={}, dispatch=dispatch,
+                         instance=tree["identity"]["key"] if dispatch else None)
+    save()
+    print(path)
+
+
+def child(root, relative):
+    path = root / relative
+    if (not relative or Path(relative).is_absolute() or ".." in path.parts
+            or ".git" in Path(relative).parts or path.is_symlink() or path.resolve() != path):
+        raise ValueError(f"unsafe path: {path}")
+    return path
+
+
+def put(name, relative):
+    entry = records[name]
+    if entry.get("done"):
+        raise ValueError("already removed")
+    if name != "scratch":
+        check_owner(Path(entry["path"]), entry)
+    target = child(Path(entry["path"]), relative)
+    if name == "scratch" and target.parent != folder / "scratch":
+        raise ValueError("use a flat scratch filename")
+    data = sys.stdin.buffer.read()
+    files = [target]
+    if name != "scratch":
+        files.insert(0, child(folder / "proof" / name, relative))
+    for file in files:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with file.open("xb") as output:
+            output.write(data)
+    entry["files"][relative] = [target.stat().st_ino, hashlib.sha256(data).hexdigest()]
+    save()
+    print(target)
+
+
+def check_owner(path, entry):
+    current = identity(path)
+    marker = Path(current["admin"]) / "ultrapowers-owner"
+    if (current["admin"] != entry["admin"] or marker.read_text() != str(folder)
+            or current["branch"] != entry["branch"]):
+        raise ValueError("checkout owner or branch changed")
+    return current
+
+
+def check_tree(path, entry):
+    current = check_owner(path, entry)
+    if current["commit"] != entry["commit"]:
+        if not entry["dispatch"] or current["branch"] == "HEAD":
+            raise ValueError("commit changed")
+        if git("rev-parse", "@{upstream}", cwd=path) != current["commit"]:
+            raise ValueError("commit has not been pushed")
+    if entry["dispatch"]:
+        tree = workspace(entry["dispatch"], finished=True)
+        if tree["identity"]["key"] != entry["instance"] or tree["path"] != str(path):
+            raise ValueError("worker instance changed")
+    tracked = git("status", "--porcelain", "-uno", "--ignore-submodules=none", cwd=path)
+    if tracked:
+        raise ValueError(tracked)
+
+
+def checkouts():
+    fields = git("worktree", "list", "--porcelain", "-z").split("\0")
+    return [field[9:] for field in fields if field.startswith("worktree ")]
+
+
+def remove(name, entry):
+    path = Path(entry["path"])
+    if not os.path.lexists(path):
+        if str(path) in checkouts():
+            raise ValueError("worktree registration remains")
+        return
+    if name != "scratch":
+        check_tree(path, entry)
+    for relative, (inode, digest) in entry["files"].items():
+        file = child(path, relative)
+        if not file.exists():
+            continue
+        if (not file.is_file() or file.stat().st_ino != inode
+                or hashlib.sha256(file.read_bytes()).hexdigest() != digest):
+            raise ValueError(f"edited file {file}")
+        file.unlink()
+    if name == "scratch":
+        path.rmdir()
+        return
+    changes = git("status", "--porcelain", "--untracked-files=normal", "--ignored",
+                  "--ignore-submodules=none", cwd=path)
+    if changes:
+        raise ValueError(changes)
+    if entry["dispatch"]:
+        orca("worktree", "rm", "--worktree", "identity:" + entry["instance"])
+        if any(tree["identity"]["key"] == entry["instance"]
+               for tree in orca("worktree", "list", "--repo", "path:" + str(repo))["worktrees"]):
+            raise ValueError("Orca removal pending")
+    else:
+        git("worktree", "remove", str(path))
+    if path.exists() or str(path) in checkouts():
+        raise ValueError("removal pending")
+
+
+def finish(*names):
+    failed = False
+    for name in names or records:
+        entry = records[name]
+        if entry.get("done"):
+            continue
+        try:
+            remove(name, entry)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"Kept {entry['path']}: {error}")
+            failed = True
+            continue
+        entry["done"] = True
+        save()
+        print(f"Cleared {entry['path']}")
+    sys.exit(int(failed))
+
+
+try:
+    repo = Path(git("rev-parse", "--show-toplevel"))
+    common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).resolve()
+    runs = common / "ultrapowers/runs"
+    if sys.argv[1:] == ["start"]:
+        runs.mkdir(parents=True, exist_ok=True)
+        folder = Path(tempfile.mkdtemp(dir=runs))
+        (folder / "proof").mkdir()
+        (folder / "scratch").mkdir()
+        records = {"scratch": dict(path=str(folder / "scratch"), files={}, existing=checkouts())}
+        save()
+        print(folder)
+    else:
+        folder, action, *args = sys.argv[1:]
+        folder = Path(folder).resolve()
+        if folder.parent != runs:
+            raise ValueError("run must belong to this repository")
+        with (folder / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            records = json.loads((folder / "run.json").read_text())
+            {"add": register, "put": put, "finish": finish}[action](*args)
+except (OSError, ValueError, KeyError, TypeError) as error:
+    sys.exit(f"run: {error}")
