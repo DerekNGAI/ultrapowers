@@ -411,16 +411,21 @@ class Cleanup(Case):
         self.workflow(run, "finish", "base")
         self.assertFalse(base.exists())
         self.assertTrue(head.exists())
+        self.workflow(run, "put", "scratch", "brief", content="keep")
+        self.workflow(run, "put", "head", "helper", content="keep")
         self.workflow(run, "put", "head", "probe", content="first")
         (head / "probe").write_text("edited")
         self.assertIn("probe", self.workflow(run, "finish", code=1))
         self.assertEqual((head / "probe").read_text(), "edited")
+        self.assertTrue((head / "helper").exists())
+        self.assertTrue((Path(run) / "scratch/brief").exists())
         (head / "probe").unlink()
         (self.repo / ".git/info/exclude").write_text("uploads/\n")
         (head / "uploads").mkdir()
         (head / "uploads/file").write_text("saved")
         self.assertIn("uploads", self.workflow(run, "finish", code=1))
         self.assertTrue((head / "uploads/file").exists())
+        self.assertTrue((head / "helper").exists())
         (head / "uploads/file").unlink()
         self.sh("git commit -qm unique --allow-empty", head)
         self.assertIn("commit", self.workflow(run, "finish", code=1))
@@ -448,10 +453,35 @@ class Cleanup(Case):
         (tree / "link").symlink_to(self.repo)
         for target in ("a", "link/other", "../other", ".git", self.repo / "other"):
             self.workflow(run, "put", "setup", target, content="new", code=1)
+        self.assertFalse((Path(run) / "proof/setup/a").exists())
         self.assertFalse((self.repo / "other").exists())
         self.assertEqual((tree / "a").read_text(), "1\n")
         self.workflow(run, "finish", code=1)
         self.assertTrue((tree / "link").is_symlink())
+
+    def test_hidden_edit_survives(self):
+        run = self.workflow("start")
+        tree = Path(self.workflow(run, "add", "base", "HEAD"))
+        self.sh("git update-index --assume-unchanged a", tree)
+        (tree / "a").write_text("mine")
+        self.workflow(run, "finish", code=1)
+        self.assertEqual((tree / "a").read_text(), "mine")
+
+    def test_failed_hook_retains_partial_checkout(self):
+        hook = self.repo / ".git/hooks/post-checkout"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        run = self.workflow("start")
+        self.workflow(run, "add", "head", "HEAD", code=1)
+        self.assertIn("incomplete", self.workflow(run, "finish", code=1))
+        self.assertTrue((Path(run) / "trees/head").exists())
+
+    def test_relocated_checkout_is_reported(self):
+        run = self.workflow("start")
+        tree = self.workflow(run, "add", "base", "HEAD")
+        self.sh(f'git worktree move "{tree}" ../moved')
+        self.assertIn("moved", self.workflow(run, "finish", code=1))
+        self.assertTrue((self.top / "moved").exists())
 
 
 class Prove(Case):
